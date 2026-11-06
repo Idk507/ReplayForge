@@ -3595,3 +3595,6 @@ No live provider call, remote write or cloud charge occurred. Nothing is VERIFIE
   REPLAYFORGE_TEST_ADMIN_PASSWORD. First full run was interrupted (no result); rerun:
   **1867 passed, 3 skipped, exit 0, 910.39 s** (full-backend-local-20261104a). actionlint exit 0.
   The workflow has not yet executed on GitHub. No live provider call, remote write or charge.
+
+### 2026-11-06 sandbox provider port
+Added services/runner/provider.py and tests/contract (3 tests). ruff/format/mypy clean; `pytest tests/unit tests/contract` 1272 passed, exit 0. No external call. Adapters pending authorization.

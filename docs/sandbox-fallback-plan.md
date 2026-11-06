@@ -72,3 +72,18 @@ public documentation and are unverified for our workload.
 ## Sources
 - [NVIDIA OpenShell overview](https://docs.nvidia.com/openshell/latest/about/overview)
 - [Agent sandbox providers compared (Fly.io)](https://fly.io/learn/agent-sandbox-providers/)
+
+## Progress (2026-11-06)
+- Done: provider-neutral port and labelled fake in `services/runner/provider.py`
+  (`SandboxProvider`, `SandboxSpec` with no env/credential/egress field,
+  allowlisted `ExecRequest`, `can_support_verified`), and the reusable contract
+  suite `tests/contract/provider_conformance.py`. Observed: ruff, format, mypy
+  (173 files) clean; unit+contract 1272 passed (exit 0). Commit recorded below.
+- Not done: no Nebius or OpenShell adapter exists behind the port yet, and the
+  existing confined runner is not yet routed through it. The fake runs nothing and
+  its `TEST_TRANSPORT` origin cannot support VERIFIED. Real adapters need user
+  authorization (host, account, spend).
+- Triage correction: the retained repository map already reaches triage through
+  the ContextBundle, and collection-to-triage with a labelled synthetic transport
+  is already covered by `tests/integration/test_triage_worker.py`; no extra
+  "feed the index" work was needed.
