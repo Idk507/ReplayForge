@@ -87,3 +87,20 @@ public documentation and are unverified for our workload.
   the ContextBundle, and collection-to-triage with a labelled synthetic transport
   is already covered by `tests/integration/test_triage_worker.py`; no extra
   "feed the index" work was needed.
+
+## OpenShell spike preparation (2026-11-06; user authorized the spike)
+No sandbox has been created. Findings from public docs (v0.1.7) and this machine:
+- Install: official `install.sh` (SHA-256 of the copy reviewed:
+  04c1a437d4a4fc11930d75a336fc4f52bf0c95251e8469c306e407e203769ae7). It downloads a
+  release asset, verifies a published checksum, installs a .deb with sudo and starts
+  a systemd user gateway at https://127.0.0.1:17670. Pin with `OPENSHELL_VERSION`.
+- Prerequisites: Docker Engine 28+ (or Podman/MicroVM/Kubernetes); Landlock ABI 3+
+  (Linux 6.2+), seccomp user-notification. Windows via WSL2+Docker Desktop is listed
+  **Experimental**; native Windows is not supported.
+- This machine: WSL2 Ubuntu 24.04, kernel 6.6.87 with CONFIG_SECURITY_LANDLOCK and
+  SECCOMP_FILTER enabled, systemd running. Blockers: Docker Desktop daemon is not
+  running, and the installer needs a sudo password that only the user can enter.
+  Landlock ABI level and `/sys/kernel/security/lsm` were not confirmable from here.
+- Unconfirmed: SDK file upload/download, deny-all policy YAML, WSL kernel meeting
+  every runtime check. A WSL spike proves feasibility only; evidence-grade runs
+  still need a designated remote Linux host (AGENTS.md).
