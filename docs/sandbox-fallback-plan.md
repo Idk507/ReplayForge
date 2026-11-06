@@ -104,3 +104,22 @@ No sandbox has been created. Findings from public docs (v0.1.7) and this machine
 - Unconfirmed: SDK file upload/download, deny-all policy YAML, WSL kernel meeting
   every runtime check. A WSL spike proves feasibility only; evidence-grade runs
   still need a designated remote Linux host (AGENTS.md).
+
+### OpenShell spike result (2026-11-06, WSL2 Ubuntu 24.04 + Docker Desktop)
+Observed, inert only (`echo inert-hello`; two sandboxes `rf-spike-1/2`, both deleted,
+no leftover sandboxes/containers listed afterwards):
+- Install worked: `openshell 0.1.7`, gateway `https://127.0.0.1:17670`, `openshell
+  status` Connected over mTLS (user ran the installer).
+- **Sandbox creation failed**: phase `Error`, supervisor "Startup configuration fetch
+  failed after 5 attempts: failed to connect to OpenShell server". No command ran;
+  exec/egress/upload/download could not be tested.
+- Cause (from `docker inspect`): the supervisor container uses `NetworkMode=host`
+  with `OPENSHELL_ENDPOINT=https://127.0.0.1:17670`. Under Docker Desktop, host
+  networking is the Docker VM's loopback, not the WSL distro where the gateway
+  listens, so the supervisor cannot reach the gateway. This matches the docs' label
+  of WSL2+Docker Desktop as experimental. Not fixed by changing configuration.
+- CLI surface confirmed by `--help`: `sandbox create/exec/upload/download/delete`,
+  `--cpu`, `--memory`, `--policy`, `--no-keep`, `--from`.
+- Next options (time-boxed): (a) native Docker Engine 28+ inside WSL (needs sudo, a
+  user action), then retry the same inert probe; (b) a throwaway remote Linux host
+  (the evidence-grade target anyway). Until one works the port has no real adapter.
