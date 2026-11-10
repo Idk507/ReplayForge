@@ -3601,3 +3601,6 @@ Added services/runner/provider.py and tests/contract (3 tests). ruff/format/mypy
 
 ### 2026-11-10 OpenShell adapter
 Added services/runner/openshell.py, tests/unit/test_openshell_provider.py (12), scripts/check_openshell.py, docs/command-reference.md. ruff/format/mypy clean; unit+contract 1284 passed. Live inert run `python -m scripts.check_openshell --live --wsl-distro Ubuntu` PASSED (TEST_TRANSPORT). No cloud call.
+
+### 2026-11-10 pytest runner image
+Built images/pytest-runner (local replayforge/pytest-runner:0.1.0). `python -m scripts.check_openshell --live --wsl-distro Ubuntu --pytest` PASSED on rerun after one NOT_READY; unit+contract and gates below.

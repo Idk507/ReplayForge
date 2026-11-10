@@ -165,3 +165,22 @@ in Ubuntu, the same inert probes worked (sandboxes `rf-spike-3` to `-6`, all del
   templates (extractor, measured pytest) and a Python+pytest image do not exist
   here yet (templates in the live check are inert `true`); custom deny-all policy
   untested; designated remote host not chosen. Nothing is VERIFIED.
+
+## Progress (2026-11-10): Python+pytest runner image
+- Added `images/pytest-runner/` (Dockerfile, hash-pinned requirements generated from
+  `docs/evidence/nebius-pytest-wheelhouse.json`, `build.sh`). Base
+  `python@sha256:5e2bdb1b...` (3.12.16); pytest 9.0.3 and deps installed offline with
+  `--require-hashes`; unprivileged uid 1000. Built locally in WSL as
+  `replayforge/pytest-runner:0.1.0`, manifest-list digest
+  `sha256:14b4ac7c9f3fc6178efbdbae63e55529ac8773fbe2c6effd616af2e6f9edf085`.
+- Observed: OpenShell started it via `name:tag@sha256:...`; an uploaded failing and a
+  passing test ran inside the sandbox (exit 1 and 0) as uid 1000. Adapter now accepts
+  tagged refs and only `/sandbox/<name>` arguments (no leading dot).
+- `python -m scripts.check_openshell --live --wsl-distro Ubuntu --pytest`: PASSED
+  (contract + pytest probe, 14.7 s, no sandbox left behind), origin TEST_TRANSPORT.
+- Observed intermittent failure: the first run after pulling/building failed with
+  `SANDBOX_NOT_READY` (90 s readiness timeout); a manual create then succeeded and
+  the rerun passed. Cause not diagnosed; keep the timeout and treat as flaky.
+- The image is a local build, not a registry image, so it carries no registry
+  provenance; an attestable identity still needs a registry push or equivalent.
+  Still open: real measured-pytest/extractor templates, deny-all policy, remote host.

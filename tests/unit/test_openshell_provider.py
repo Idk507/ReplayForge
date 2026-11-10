@@ -88,12 +88,17 @@ def test_argv_is_pinned_by_digest_and_never_a_shell_string():
     cli = FakeCli()
     p = provider(cli, policy_path="/etc/rf/deny.yaml")
     handle = p.start(spec())
-    p.execute(handle, ExecRequest(command_id="EXTRACT_SOURCE_V1", args=("a b",)))
+    p.execute(
+        handle, ExecRequest(command_id="EXTRACT_SOURCE_V1", args=("/sandbox/a.py",))
+    )
     create = next(c for c in cli.calls if c[2] == "create")
     assert f"nvcr.io/nvidia/base/ubuntu@{DIGEST}" in create
     assert "--policy" in create and create[-3] == "--" and create[-2] == "sleep"
     exec_call = next(c for c in cli.calls if c[2] == "exec")
-    assert exec_call[-2:] == ["true", "a b"]  # template then args, separate argv items
+    assert exec_call[-2:] == [
+        "true",
+        "/sandbox/a.py",
+    ]  # template then args, separate argv items
     assert all(isinstance(part, str) for call in cli.calls for part in call)
     p.destroy(handle)
 
@@ -132,7 +137,9 @@ def test_start_fails_closed_when_never_ready_and_cleans_up():
     assert any(c[2] == "delete" for c in cli.calls)
 
 
-@pytest.mark.parametrize("bad", ["x@sha256:" + "a" * 64, "UP/Case", "a b", "x:latest"])
+@pytest.mark.parametrize(
+    "bad", ["x@sha256:" + "a" * 64, "UP/Case", "a b", "x:", "x:a:b"]
+)
 def test_image_ref_must_be_a_bare_reference(bad):
     with pytest.raises(RunnerError, match="OPENSHELL_IMAGE_REF_INVALID"):
         OpenShellProvider(image_ref=bad, templates={})
@@ -150,3 +157,31 @@ def test_wsl_path_translation():
 
 def test_wsl_unc_path_maps_to_distro_filesystem():
     assert wsl_path(Path("//wsl$/Ubuntu/tmp/rf-stage/a.py")) == "/tmp/rf-stage/a.py"
+
+
+def test_tagged_image_ref_is_accepted_and_args_cannot_be_options():
+    cli = FakeCli()
+    p = OpenShellProvider(
+        image_ref="replayforge/pytest-runner:0.1.0",
+        templates=TEMPLATES,
+        run=cli,
+        poll_seconds=0.01,
+    )
+    handle = p.start(spec())
+    create = next(c for c in cli.calls if c[2] == "create")
+    assert f"replayforge/pytest-runner:0.1.0@{DIGEST}" in create
+    for bad in (
+        "-c",
+        "--rootdir=/",
+        "/etc/passwd",
+        "/sandbox/..",
+        "/sandbox/.x",
+        "x y",
+    ):
+        denied = p.execute(
+            handle, ExecRequest(command_id="PYTEST_FILES_MEASURED_V1", args=(bad,))
+        )
+        assert denied.status == "DENIED" and denied.error_class == "ARGUMENT_DENIED"
+    with pytest.raises(RunnerError, match="ARTIFACT_NAME_DENIED"):
+        p.upload(handle, "..", b"x")
+    p.destroy(handle)

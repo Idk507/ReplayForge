@@ -32,8 +32,12 @@ from services.runner.provider import (
     SandboxSpec,
 )
 
-_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
-_IMAGE_REF = re.compile(r"^[a-z0-9][a-z0-9./_-]{0,200}$")
+# No leading dot: "." and ".." must never name an artifact or argument.
+_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$")
+# Bare name with an optional tag; the immutable digest is appended by ``start``.
+_IMAGE_REF = re.compile(r"^[a-z0-9][a-z0-9./_-]{0,200}(:[A-Za-z0-9_.-]{1,128})?$")
+# Args may only name files under the workdir; a leading "-" can never be an option.
+_ARG = re.compile(r"^/sandbox/[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$")
 # Windows needs a few system variables for wsl.exe to start; none carries a secret.
 _ENV_ALLOW = (
     "PATH",
@@ -119,7 +123,7 @@ class OpenShellProvider:
         local_path: Callable[[Path], str] = lambda p: p.as_posix(),
         stage_dir: Path | None = None,
     ) -> None:
-        if not _IMAGE_REF.fullmatch(image_ref) or "@" in image_ref or ":" in image_ref:
+        if not _IMAGE_REF.fullmatch(image_ref):
             raise RunnerError("OPENSHELL_IMAGE_REF_INVALID")
         if not set(templates) <= ALLOWED_COMMANDS:
             raise RunnerError("OPENSHELL_TEMPLATE_UNKNOWN")
@@ -219,7 +223,7 @@ class OpenShellProvider:
             return self._result(
                 "DENIED", None, b"", False, now, "COMMAND_NOT_CONFIGURED"
             )
-        if any("\x00" in a or len(a) > 256 for a in request.args):
+        if not all(_ARG.fullmatch(a) for a in request.args):
             return self._result("DENIED", None, b"", False, now, "ARGUMENT_DENIED")
         if state.commands >= state.spec.max_commands:
             return self._result("DENIED", None, b"", False, now, "COMMAND_BUDGET")

@@ -237,3 +237,54 @@ openshell sandbox create --name N --from nvcr.io/nvidia/base/ubuntu@sha256:<dige
 `--from image@sha256:…` pins the exact image by content digest (a tag can change;
 a digest cannot). The adapter runs this and polls `openshell sandbox list` until
 the phase is `Ready`.
+
+---
+
+## 6. Building the pytest runner image (WSL, native Docker)
+
+```bash
+sh images/pytest-runner/build.sh
+```
+Run from the repo root inside WSL. It stages `Dockerfile`, `requirements.txt` and the
+hash-verified wheels from `artifacts/nebius-pytest-wheelhouse/` into a temporary
+directory, builds the image `replayforge/pytest-runner:0.1.0`, and prints its ID.
+
+| Part | Meaning |
+|---|---|
+| `set -eu` | stop at the first error (`-e`) and treat unset variables as errors (`-u`) |
+| `mktemp -d` / `trap 'rm -rf "$stage"' EXIT` | make a scratch directory and delete it when the script ends, even on failure |
+| `docker build -t NAME DIR` | build an image from `DIR/Dockerfile` and tag it `NAME` |
+| `docker image inspect … --format '{{.Id}}'` | print the image's content ID |
+
+Dockerfile lines worth knowing:
+
+| Line | Meaning |
+|---|---|
+| `FROM python@sha256:…` | base image pinned by digest, so it cannot change underneath us |
+| `COPY wheelhouse/ /opt/wheelhouse/` | the pinned wheels are copied in; nothing is downloaded during the build |
+| `pip install --no-index --find-links DIR --require-hashes -r requirements.txt` | `--no-index` forbids PyPI; `--find-links` points to local wheels; `--require-hashes` rejects any wheel whose SHA-256 differs from `requirements.txt` |
+| `useradd --uid 1000 … sandbox` / `USER sandbox` | run as an unprivileged user (uid 1000), as in the default OpenShell image |
+| `PYTHONDONTWRITEBYTECODE=1` | do not write `.pyc` files into the workspace |
+
+```bash
+openshell sandbox create --from replayforge/pytest-runner:0.1.0@sha256:<id> -- sleep 90
+```
+OpenShell uses the image already present in the local engine. `name:tag@sha256:…`
+was accepted; the digest part is the image ID printed by `build.sh`.
+
+```bash
+openshell sandbox exec -n NAME --timeout 60 -- python -m pytest -q -p no:cacheprovider /sandbox/test_fx.py
+```
+| Part | Meaning |
+|---|---|
+| `python -m pytest` | run pytest as a module |
+| `-q` | quiet output |
+| `-p no:cacheprovider` | disable pytest's cache plugin so it writes no `.pytest_cache` |
+| `/sandbox/test_fx.py` | the file uploaded earlier; the adapter only accepts `/sandbox/<name>` arguments, so an argument can never be an option like `-c` |
+
+Opt-in live check including the pytest fixture:
+```powershell
+uv run python -m scripts.check_openshell --live --wsl-distro Ubuntu --pytest
+```
+`--pytest` adds one failing and one passing test run inside the runner image and
+asserts the exit codes 1 and 0.
