@@ -10,6 +10,7 @@ carry origin TEST_TRANSPORT and are never VERIFIED evidence.
 import argparse
 import json
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 from services.runner.openshell import (
@@ -80,7 +81,9 @@ def main() -> int:
         stage = Path("//wsl$/" + args.wsl_distro + "/tmp/rf-stage")
         stage.mkdir(exist_ok=True)
 
-    def build(image: str, templates: dict[str, tuple[str, ...]]) -> OpenShellProvider:
+    def build(
+        image: str, templates: Mapping[str, tuple[str, ...]]
+    ) -> OpenShellProvider:
         return OpenShellProvider(
             image_ref=image,
             templates=templates,
