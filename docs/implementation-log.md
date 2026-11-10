@@ -3607,3 +3607,6 @@ Built images/pytest-runner (local replayforge/pytest-runner:0.1.0). `python -m s
 
 ### 2026-11-10 real templates via OpenShell
 Added openshell_templates.py, CommandTemplate/stdin support, sandbox-policy.yaml, image 0.2.0. `python -m scripts.check_openshell --live --wsl-distro Ubuntu --pytest --real-templates` PASSED 3/3 (TEST_TRANSPORT). Gates below.
+
+### 2026-11-10 local baseline lane
+Added services/orchestrator/local_baseline.py, scripts/local_baseline.py, pack_files refactor, env/rootdir in templates, adapter cold-start fixes. Live: checkout baseline BASELINE_FAILURE_OBSERVED/ASSERTION_MATCH; control TEST_PASSED_ON_BASELINE; check_openshell --pytest --real-templates PASSED x2; cold start OK (15 s). Not durable, not VERIFIED.

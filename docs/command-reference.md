@@ -344,3 +344,44 @@ uv run python -m scripts.check_openshell --live --wsl-distro Ubuntu --pytest --r
 `--real-templates` extracts a tiny tar (modes 0755/0644 as the extractor requires),
 runs a passing and a failing test through the real templates, downloads the JUnit
 XML each time, and asserts exit codes 0 and 1.
+
+---
+
+## 8. Local baseline lane (this repo)
+
+```powershell
+uv run python -m scripts.local_baseline --live --wsl-distro Ubuntu
+uv run python -m scripts.local_baseline --live --wsl-distro Ubuntu --fixed
+```
+| Part | Meaning |
+|---|---|
+| `--live` | required opt-in; without it the script prints `NOT_RUN` and exits 2 |
+| `--wsl-distro Ubuntu` | run the `openshell` CLI inside that WSL distro |
+| `--fixed` | control run: patches the checkout defect first, so the same test must pass; expect `INVALID_REPRODUCTION / TEST_PASSED_ON_BASELINE` |
+
+It verifies the checkout fixture's bytes by hash, adds a reproduction test, runs the
+real extractor and pytest templates in a fresh sandbox, classifies the JUnit result
+with the existing `inspect_baseline` rules, deletes the sandbox, and prints an
+observation. Expected result on the original source: `BASELINE_FAILURE_OBSERVED /
+ASSERTION_MATCH`. The observation always has `can_authorize_verification: false` and
+`advances_run_state: false`.
+
+```powershell
+wsl --terminate Ubuntu
+```
+Stops the Ubuntu distro immediately (like powering it off). Used to test a cold
+start. `wsl --shutdown` stops every distro and the WSL VM.
+
+```bash
+openshell sandbox exec ... --env PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ...
+```
+`--env KEY=VALUE` sets one environment variable for the command. The application's
+plan requires `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` (stops pytest loading third-party
+plugins found in the environment); the template passes exactly that.
+
+```bash
+python ... -m pytest -c /dev/null ... --rootdir=/workspace/repo -- tests/test_x.py
+```
+`--rootdir` fixes pytest's root directory. Without it, `-c /dev/null` makes pytest use
+`/dev` as the root, JUnit `classname` comes out empty, and the strict report parser
+rejects the report.

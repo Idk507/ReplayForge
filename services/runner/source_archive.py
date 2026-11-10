@@ -46,6 +46,15 @@ def build_source_archive(manifest: SourceManifest, files: Mapping[str, bytes]) -
         ):
             raise RunnerError("S_SOURCE_ARCHIVE_MISMATCH")
         original[entry.path] = body
+    return pack_files(original)
+
+
+def pack_files(original: dict[str, bytes]) -> bytes:
+    """Deterministic USTAR archive in the exact shape the fixed extractor accepts.
+
+    Directories first (0755), files 0644, uid/gid 1000, at most 128 members and
+    65536 bytes. Callers must already have verified path safety and content.
+    """
     directories = {
         "/".join(parts[:i])
         for path in original

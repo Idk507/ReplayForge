@@ -23,14 +23,19 @@ def test_pytest_prefix_matches_application_argv():
         test_paths=("tests/test_repro.py",),
     )
     full = pytest_argv(request, no_bytecode=True)
-    expected = tuple(
+    cut = full.index("--")
+    expected = [
         "--junitxml=/sandbox/replayforge-result.xml"
         if part == "--junitxml=/tmp/replayforge-result.xml"
         else part
-        for part in full[: len(PYTEST_PREFIX)]
-    )
-    assert expected == PYTEST_PREFIX  # only the junit location may differ
-    assert full[len(PYTEST_PREFIX) :] == ("tests/test_repro.py",)
+        for part in full[:cut]
+    ]
+    # The only deviations from the application argv: the junit location and an
+    # added --rootdir (without it `-c /dev/null` makes /dev the rootdir and junit
+    # classnames come out empty).
+    expected += ["--rootdir=/workspace/repo", "--"]
+    assert tuple(expected) == PYTEST_PREFIX
+    assert full[cut:] == ("--", "tests/test_repro.py")
 
 
 def test_extractor_template_takes_no_args_and_runs_in_repo_root():
@@ -56,3 +61,8 @@ def test_pytest_args_are_repo_relative_python_files_only():
         "tests/.env.py",
     ):
         assert not ok(bad), bad
+
+
+def test_pytest_template_carries_the_plan_environment():
+    template = real_templates()["PYTEST_FILES_MEASURED_V1"]
+    assert template.env == (("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1"),)

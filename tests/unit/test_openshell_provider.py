@@ -29,13 +29,19 @@ class FakeCli:
         self.exec_result = CliResult(0, b"ok")
         self.lock = threading.Lock()
         self.never_ready = False
+        self.fail_creates = 0
         self.stdins: list[bytes | None] = []
 
     def __call__(self, argv, timeout, *, stdin=None):  # noqa: ANN001
+        if argv[1] == "status":  # health probe: not part of the sandbox call log
+            return CliResult(0, b"Status: Connected")
         with self.lock:
             self.calls.append(list(argv))
         verb = argv[2]
         if verb == "create":
+            if self.fail_creates > 0:
+                self.fail_creates -= 1
+                return CliResult(255, b"boom")
             if not self.never_ready:
                 with self.lock:
                     self.sandboxes[argv[argv.index("--name") + 1]] = {}
@@ -236,3 +242,47 @@ def test_real_style_template_uses_workdir_stdin_and_output_path():
     cli.sandboxes[handle.sandbox_id]["/sandbox/replayforge-result.xml"] = b"<xml/>"
     assert p.collect(handle, "replayforge-result.xml") == b"<xml/>"
     p.destroy(handle)
+
+
+def test_start_waits_for_a_connected_gateway_and_fails_closed():
+    class Down(FakeCli):
+        def __call__(self, argv, timeout, *, stdin=None):  # noqa: ANN001
+            if argv[1] == "status":
+                return CliResult(1, b"connection refused")
+            return super().__call__(argv, timeout, stdin=stdin)
+
+    cli = Down()
+    p = OpenShellProvider(
+        image_ref="x/y",
+        templates=TEMPLATES,
+        run=cli,
+        poll_seconds=0.01,
+        ready_timeout_seconds=0.1,
+    )
+    with pytest.raises(RunnerError, match="OPENSHELL_GATEWAY_UNAVAILABLE"):
+        p.start(spec())
+    assert not any(c[2] == "create" for c in cli.calls)
+
+
+def test_failed_create_is_retried_until_it_works_while_nothing_exists():
+    cli = FakeCli()
+    cli.fail_creates = 3
+    p = provider(cli)
+    handle = p.start(spec())
+    assert sum(1 for c in cli.calls if c[2] == "create") == 4
+    p.destroy(handle)
+
+
+def test_create_that_never_works_fails_with_a_stable_code_and_cleans_up():
+    cli = FakeCli()
+    cli.fail_creates = 10**6
+    p = OpenShellProvider(
+        image_ref="x/y",
+        templates=TEMPLATES,
+        run=cli,
+        poll_seconds=0.01,
+        ready_timeout_seconds=0.3,
+    )
+    with pytest.raises(RunnerError, match="SANDBOX_CREATE_FAILED"):
+        p.start(spec())
+    assert any(c[2] == "delete" for c in cli.calls)

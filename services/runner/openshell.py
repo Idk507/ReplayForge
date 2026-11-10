@@ -13,7 +13,6 @@ import os
 import re
 import subprocess
 import tempfile
-import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -80,6 +79,7 @@ class CommandTemplate:
 
     argv: tuple[str, ...]
     workdir: str | None = None
+    env: tuple[tuple[str, str], ...] = ()
     arg_ok: Callable[[str], bool] = lambda a: _ARG.fullmatch(a) is not None
 
 
@@ -135,6 +135,7 @@ class OpenShellProvider:
         run: CliRunner | None = None,
         designated_remote: bool = False,
         policy_path: str | None = None,
+        policy_file: Path | None = None,
         cpu: str = "1",
         memory: str = "1Gi",
         ready_timeout_seconds: float = 90.0,
@@ -156,6 +157,7 @@ class OpenShellProvider:
             "REMOTE_SERVICE" if designated_remote else "TEST_TRANSPORT"
         )
         self._policy = policy_path
+        self._policy_file = policy_file
         self._cpu, self._memory = cpu, memory
         self._ready_timeout = ready_timeout_seconds
         self._poll = poll_seconds
@@ -175,6 +177,7 @@ class OpenShellProvider:
 
     def start(self, spec: SandboxSpec) -> SandboxHandle:
         spec = SandboxSpec.model_validate(spec.model_dump())
+        self._wait_for_gateway()
         name = f"rf-{uuid4().hex[:16]}"
         keepalive = str(spec.timeout_seconds * spec.max_commands + 120)
         argv = [
@@ -183,12 +186,40 @@ class OpenShellProvider:
             "--cpu", self._cpu, "--memory", self._memory,
             "--detach", "--no-tty",  # no client attachment to wait for or lose
         ]  # fmt: skip
-        if self._policy:
-            argv += ["--policy", self._policy]
+        # A policy file is staged fresh for every start: a WSL restart wipes /tmp,
+        # so a file staged earlier may silently be gone (every create then fails).
+        policy_dir = self._tmp()
+        remote_policy = self._policy
+        if self._policy_file is not None:
+            staged = Path(policy_dir.name) / "sandbox-policy.yaml"
+            staged.write_bytes(self._policy_file.read_bytes())
+            remote_policy = self._local_path(staged)
+        if remote_policy:
+            argv += ["--policy", remote_policy]
         argv += ["--", "sleep", keepalive]
-        # `create` blocks while the main process runs, so it is started detached
-        # and readiness is polled; the CLI call is bounded by the keepalive.
-        self._spawn_create(name, argv, float(keepalive))
+        # With --detach `create` returns once the sandbox has started. A cold WSL
+        # start leaves the gateway/engine refusing creates for several seconds, so
+        # a failed create is retried until the ready deadline, but only while no
+        # sandbox of this name exists (then nothing was created and retry is safe).
+        deadline = time.monotonic() + self._ready_timeout
+        attempt = 0
+        while True:
+            attempt += 1
+            created = self._run(argv, self._ready_timeout)
+            if created.returncode == 0 and not created.timed_out:
+                break
+            log_event(
+                "openshell.create_failed",
+                level=logging.WARNING,
+                attempt=attempt,
+                error_class=f"CREATE_RC_{created.returncode}",
+            )
+            if time.monotonic() >= deadline or self._phase(name) != "Absent":
+                self._run(["openshell", "sandbox", "delete", name], 60.0)
+                policy_dir.cleanup()
+                raise RunnerError("SANDBOX_CREATE_FAILED")
+            time.sleep(max(self._poll, 0.01) * 2)
+        policy_dir.cleanup()
         state = _State(spec=spec)
         self._live[name] = state
         deadline = time.monotonic() + self._ready_timeout
@@ -215,11 +246,22 @@ class OpenShellProvider:
         )
         raise RunnerError("SANDBOX_NOT_READY")
 
-    def _spawn_create(self, name: str, argv: list[str], timeout: float) -> None:
-        def go() -> None:
-            self._run(argv, timeout)
+    def _tmp(self) -> "tempfile.TemporaryDirectory[str]":
+        """Scratch dir under the stage dir, re-created if a restart wiped it."""
+        if self._stage is not None:
+            self._stage.mkdir(parents=True, exist_ok=True)
+        return tempfile.TemporaryDirectory(dir=self._stage)
 
-        threading.Thread(target=go, name=f"create-{name}", daemon=True).start()
+    def _wait_for_gateway(self) -> None:
+        """A cold WSL/gateway start can leave new sandboxes stuck in Provisioning."""
+        deadline = time.monotonic() + self._ready_timeout
+        while True:
+            status = self._run(["openshell", "status"], 20.0)
+            if b"Connected" in status.output:
+                return
+            if time.monotonic() >= deadline:
+                raise RunnerError("OPENSHELL_GATEWAY_UNAVAILABLE")
+            time.sleep(self._poll)
 
     def _phase(self, name: str) -> str:
         result = self._run(["openshell", "sandbox", "list"], 20.0)
@@ -233,7 +275,7 @@ class OpenShellProvider:
         state = self._state(handle)
         if not _NAME.fullmatch(name) or not isinstance(data, bytes):
             raise RunnerError("ARTIFACT_NAME_DENIED")
-        with tempfile.TemporaryDirectory(dir=self._stage) as tmp:
+        with self._tmp() as tmp:
             local = Path(tmp) / name
             local.write_bytes(data)
             result = self._run(
@@ -276,6 +318,8 @@ class OpenShellProvider:
         argv += ["--timeout", str(timeout)]
         if template.workdir is not None:
             argv += ["--workdir", template.workdir]
+        for key, value in template.env:
+            argv += ["--env", f"{key}={value}"]
         argv += ["--", *template.argv, *request.args]
         done = self._run(argv, timeout + 10.0, stdin=stdin)
         limit = state.spec.max_output_bytes
@@ -314,7 +358,7 @@ class OpenShellProvider:
         self._state(handle)
         if not _NAME.fullmatch(name):
             raise RunnerError("ARTIFACT_NAME_DENIED")
-        with tempfile.TemporaryDirectory(dir=self._stage) as tmp:
+        with self._tmp() as tmp:
             result = self._run(
                 ["openshell", "sandbox", "download", handle.sandbox_id,
                  f"{WORKDIR}/{name}",

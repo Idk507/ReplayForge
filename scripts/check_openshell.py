@@ -10,7 +10,6 @@ carry origin TEST_TRANSPORT and are never VERIFIED evidence.
 import argparse
 import io
 import json
-import shutil
 import sys
 import tarfile
 from collections.abc import Mapping
@@ -156,7 +155,7 @@ def main() -> int:
     def build(
         image: str,
         templates: Mapping[str, tuple[str, ...] | CommandTemplate],
-        policy: str | None = None,
+        policy: Path | None = None,
     ) -> OpenShellProvider:
         return OpenShellProvider(
             image_ref=image,
@@ -164,7 +163,7 @@ def main() -> int:
             run=subprocess_runner(prefix),
             local_path=wsl_path if args.wsl_distro else (lambda p: p.as_posix()),
             stage_dir=stage,
-            policy_path=policy,
+            policy_file=policy,
         )
 
     inert = {"EXTRACT_SOURCE_V1": ("true",), "PYTEST_FILES_MEASURED_V1": ("true",)}
@@ -188,11 +187,7 @@ def main() -> int:
         finally:
             runner.close()
     if args.real_templates:
-        policy = None
-        if stage is not None:
-            shutil.copyfile(POLICY_FILE, stage / "sandbox-policy.yaml")
-            policy = "/tmp/rf-stage/sandbox-policy.yaml"
-        real = build(RUNNER_IMAGE, real_templates(), policy)
+        real = build(RUNNER_IMAGE, real_templates(), POLICY_FILE)
         try:
             report["real_templates"] = real_probe(real)
         finally:

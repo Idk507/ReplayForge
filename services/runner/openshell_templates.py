@@ -14,7 +14,8 @@ from services.runner.openshell import CommandTemplate
 REPO_ROOT = "/workspace/repo"
 
 # Mirrors packages.contracts.execution.pytest_argv(no_bytecode=True) up to "--",
-# except the junit path (/tmp there; /sandbox here so it can be collected).
+# except the junit path (/tmp there; /sandbox here so it can be collected) and an
+# added --rootdir (see the note below).
 PYTEST_PREFIX = (
     "/usr/local/bin/python",
     "-B",
@@ -31,6 +32,9 @@ PYTEST_PREFIX = (
     "--import-mode=importlib",
     # Written under /sandbox because the CLI can only download from there.
     "--junitxml=/sandbox/replayforge-result.xml",
+    # `-c /dev/null` makes pytest use /dev as rootdir, which leaves junit classnames
+    # empty and breaks inspect_baseline; pin the real repo root (see the docs).
+    f"--rootdir={REPO_ROOT}",
     "--",
 )
 
@@ -54,6 +58,8 @@ def real_templates() -> dict[str, CommandTemplate]:
         "PYTEST_FILES_MEASURED_V1": CommandTemplate(
             argv=PYTEST_PREFIX,
             workdir=REPO_ROOT,
+            # Same environment as the application plan (TestCommandPlan.env).
+            env=(("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1"),),
             arg_ok=_repo_relative_test_path,
         ),
     }

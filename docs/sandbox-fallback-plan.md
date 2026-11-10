@@ -212,3 +212,34 @@ in Ubuntu, the same inert probes worked (sandboxes `rf-spike-3` to `-6`, all del
   binding, registry image provenance. Results are unsigned observations with origin
   `TEST_TRANSPORT`. The reproduction/baseline/verification workers still use the
   Nebius path; they are not yet routed through the port.
+
+## Progress (2026-11-10): local baseline lane
+- `services/orchestrator/local_baseline.py` + `scripts/local_baseline.py`: runs the
+  reproduction test on the original source in a fresh OpenShell sandbox (real
+  extractor + pytest templates), classifies with `inspect_baseline`, destroys the
+  sandbox, returns an observation (hashes only, no raw output) with
+  `can_authorize_verification=False` and `advances_run_state=False`.
+- Observed live on the checkout fixture: original source -> `BASELINE_FAILURE_OBSERVED
+  / ASSERTION_MATCH` (extract 0, pytest exit 1); control with the defect patched ->
+  `INVALID_REPRODUCTION / TEST_PASSED_ON_BASELINE` (pytest exit 0). Origin
+  `TEST_TRANSPORT`; no sandbox left behind.
+- **Why a separate lane, not the durable pipeline:** `BaselineJournal.retain` refuses
+  anything whose signed receipt origin is not `REMOTE_SERVICE`, and a test-transport
+  receipt can never open PATCHING. A laptop OpenShell gateway cannot honestly provide
+  signed remote receipts, and I did not weaken that rule. Advancing a run from this
+  lane would need an explicit decision (for example a distinct, non-verifiable
+  `LOCAL_DEV` origin) and migrations; not made.
+- **Finding in the application argv:** `pytest_argv` uses `-c /dev/null`, which makes
+  pytest's rootdir `/dev`; real JUnit then has an empty `classname`, and
+  `junit_cases`/`inspect_baseline` reject it as `REPORT_SCHEMA`. The OpenShell
+  template adds `--rootdir=/workspace/repo` (drift test allows exactly this and the
+  junit path). Fixing `pytest_argv` itself changes plan hashes, receipts and
+  attestations, so it is left for a decision. Also: with `-I`, the working directory
+  is not on `sys.path`, so a reproduction test must add the repo root itself.
+- **Cold-start root cause (fixed):** after a WSL restart `/tmp` is wiped; the policy
+  file staged under `/tmp/rf-stage` was gone and every `create` failed (the adapter
+  had ignored the create result and waited 90 s on phase "Absent"). The adapter now
+  stages the policy per start, re-creates its scratch dir, runs `create`
+  synchronously, retries failed creates until the ready deadline only while no sandbox
+  of that name exists, and waits for a Connected gateway first. A forced cold start
+  (`wsl --terminate`) completed in 15 s.
