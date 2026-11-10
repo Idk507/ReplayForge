@@ -123,3 +123,27 @@ no leftover sandboxes/containers listed afterwards):
 - Next options (time-boxed): (a) native Docker Engine 28+ inside WSL (needs sudo, a
   user action), then retry the same inert probe; (b) a throwaway remote Linux host
   (the evidence-grade target anyway). Until one works the port has no real adapter.
+
+### OpenShell spike result, retry (2026-11-10, WSL2 Ubuntu 24.04 + native Docker Engine 29.9.3)
+After the user disabled Docker Desktop's WSL integration and installed `docker-ce`
+in Ubuntu, the same inert probes worked (sandboxes `rf-spike-3` to `-6`, all deleted;
+`openshell sandbox list` empty and zero OpenShell containers afterwards). Observed:
+- Create/ready: sandbox reaches `Ready` when its main process stays alive
+  (`-- sleep N`); a command that exits leaves the phase `Completed` and later
+  `exec` is refused. Image `nvcr.io/nvidia/base/ubuntu:24.04` pulled (digest
+  `sha256:fef8f2708dbb85fbfcba6503d805397d89d9210f375362ff3b9f7888eb297ca5`).
+- Isolation: runs as uid 1000, no credential-like env vars, no Docker socket.
+- Network: direct TCP to an external IP was denied ("Permission denied"). DNS still
+  resolves (example.com -> 198.18.0.2, a policy-proxy address), so name lookup is
+  not itself blocked. Default policy only; a custom deny-all policy was not tested.
+- Files: `upload` verified by matching SHA-256; `download` works for paths under
+  `/sandbox` (a `/tmp` path failed in the earlier, `Completed`-phase attempt).
+- Exec: `--timeout 3` ended `sleep 20` after about 3.07 s.
+- Default image has no `python3`, `pytest` or `curl`; a custom image (`--from`)
+  carrying Python and the pinned pytest wheelhouse is required for real runs.
+- Not shown: any ReplayForge workload, an image-digest binding we can attest, or
+  evidence-grade isolation (WSL2 is a developer machine, not the designated remote
+  host). Findings are feasibility only; nothing here is VERIFIED.
+- Next: write `OpenShellProvider` behind `services/runner/provider.py` (CLI first,
+  Python SDK later) and run `assert_provider_contract` against it; build the
+  Python+pytest image; test a custom deny-all policy.
