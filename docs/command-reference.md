@@ -247,7 +247,7 @@ sh images/pytest-runner/build.sh
 ```
 Run from the repo root inside WSL. It stages `Dockerfile`, `requirements.txt` and the
 hash-verified wheels from `artifacts/nebius-pytest-wheelhouse/` into a temporary
-directory, builds the image `replayforge/pytest-runner:0.1.0`, and prints its ID.
+directory, builds the image `replayforge/pytest-runner:0.2.0`, and prints its ID.
 
 | Part | Meaning |
 |---|---|
@@ -267,7 +267,7 @@ Dockerfile lines worth knowing:
 | `PYTHONDONTWRITEBYTECODE=1` | do not write `.pyc` files into the workspace |
 
 ```bash
-openshell sandbox create --from replayforge/pytest-runner:0.1.0@sha256:<id> -- sleep 90
+openshell sandbox create --from replayforge/pytest-runner:0.2.0@sha256:<id> -- sleep 90
 ```
 OpenShell uses the image already present in the local engine. `name:tag@sha256:…`
 was accepted; the digest part is the image ID printed by `build.sh`.
@@ -288,3 +288,59 @@ uv run python -m scripts.check_openshell --live --wsl-distro Ubuntu --pytest
 ```
 `--pytest` adds one failing and one passing test run inside the runner image and
 asserts the exit codes 1 and 0.
+
+---
+
+## 7. Real pytest templates through OpenShell (this repo)
+
+```bash
+openshell sandbox create --name N --cpu 1 --memory 1Gi --detach --no-tty \
+  --policy /tmp/rf-stage/sandbox-policy.yaml \
+  --from replayforge/pytest-runner:0.2.0@sha256:<id> -- sleep <seconds>
+```
+| Flag | Meaning |
+|---|---|
+| `--detach` | start the main process without attaching a client to it. Without it the sandbox waits for the creating client, and when that connection broke the sandbox stayed `Provisioning` (observed as intermittent `SANDBOX_NOT_READY`; 5 of 5 starts were fast with `--detach`) |
+| `--no-tty` | do not allocate a pseudo-terminal (we are not interactive) |
+| `--policy FILE` | filesystem/network policy for this sandbox (see below); the file must be readable by the CLI, so it is staged under `/tmp/rf-stage` in WSL |
+
+```bash
+openshell policy get N --full
+```
+Prints the effective policy of sandbox `N` (version, hash, YAML). Used to read the
+default policy before writing ours.
+
+`images/pytest-runner/sandbox-policy.yaml`, line by line:
+| Key | Meaning |
+|---|---|
+| `filesystem_policy.read_only` | paths the sandbox may read but not change (system dirs, plus `/workspace` because pytest scans parents of the repo root) |
+| `filesystem_policy.read_write` | `/tmp`, `/dev/null`, and `/workspace/repo` (the only place the extractor writes source) |
+| `include_workdir: true` | also allow the sandbox working directory `/sandbox` |
+| `landlock.compatibility: hard_requirement` | the kernel sandbox (Landlock) must really be enforced; `best_effort` would silently run unconfined on a kernel without it |
+| no `network_policies` | nothing is allowed out; direct TCP was refused with `PermissionError` |
+
+```bash
+openshell sandbox exec -n N --timeout 60 --workdir /workspace/repo -- /usr/local/bin/python -B -I -m pytest -c /dev/null -o addopts= -q -p no:cacheprovider --import-mode=importlib --junitxml=/sandbox/replayforge-result.xml -- tests/test_good.py
+```
+| Part | Meaning |
+|---|---|
+| `--workdir` | start in the extracted repository |
+| `python -B -I` | `-B` no `.pyc` files, `-I` isolated mode (ignores env vars and the user site directory) |
+| `-m pytest` | run pytest as a module |
+| `-c /dev/null` | use an empty config file, so repository config cannot change behaviour |
+| `-o addopts=` | clear any default options |
+| `-q` | quiet |
+| `-p no:cacheprovider` | no `.pytest_cache` |
+| `--import-mode=importlib` | import test files without changing `sys.path` |
+| `--junitxml=/sandbox/…` | write a machine-readable result where the CLI can download it (the Nebius path writes `/tmp/…`; the CLI refuses downloads outside `/sandbox`) |
+| `--` | everything after is a test path, never an option |
+
+The extractor runs as `python -I -S -c <program>` with the source tar piped to its
+stdin (`stdin_artifact` in the port); `-S` skips the `site` module.
+
+```powershell
+uv run python -m scripts.check_openshell --live --wsl-distro Ubuntu --pytest --real-templates
+```
+`--real-templates` extracts a tiny tar (modes 0755/0644 as the extractor requires),
+runs a passing and a failing test through the real templates, downloads the JUnit
+XML each time, and asserts exit codes 0 and 1.

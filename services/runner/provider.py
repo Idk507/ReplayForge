@@ -22,7 +22,7 @@ Origin = Literal["TEST_TRANSPORT", "REMOTE_SERVICE"]
 
 # Only fixed command templates exist; a model can never compose a shell string.
 ALLOWED_COMMANDS = frozenset({"EXTRACT_SOURCE_V1", "PYTEST_FILES_MEASURED_V1"})
-_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$")
 _MAX_COMMANDS = 20  # AGENTS.md default sandbox-command budget
 
 
@@ -50,6 +50,8 @@ class SandboxHandle(_Model):
 class ExecRequest(_Model):
     command_id: str
     args: tuple[str, ...] = Field(default=(), max_length=8)
+    # Name of a previously uploaded artifact whose bytes become the command's stdin.
+    stdin_artifact: str | None = Field(default=None, pattern=_NAME.pattern)
 
 
 class Artifact(_Model):
@@ -150,6 +152,12 @@ class FakeSandboxProvider:
             return self._result("DENIED", None, b"", False, now, "ARGUMENT_DENIED")
         if live.commands >= live.spec.max_commands:
             return self._result("DENIED", None, b"", False, now, "COMMAND_BUDGET")
+        if request.stdin_artifact is not None and (
+            request.stdin_artifact not in live.files
+        ):
+            return self._result(
+                "DENIED", None, b"", False, now, "STDIN_ARTIFACT_MISSING"
+            )
         live.commands += 1
         outcome = self._outcomes.get(request.command_id, FakeOutcome())
         if outcome.duration_seconds > live.spec.timeout_seconds:

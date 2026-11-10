@@ -29,8 +29,9 @@ class FakeCli:
         self.exec_result = CliResult(0, b"ok")
         self.lock = threading.Lock()
         self.never_ready = False
+        self.stdins: list[bytes | None] = []
 
-    def __call__(self, argv, timeout):  # noqa: ANN001
+    def __call__(self, argv, timeout, *, stdin=None):  # noqa: ANN001
         with self.lock:
             self.calls.append(list(argv))
         verb = argv[2]
@@ -54,6 +55,7 @@ class FakeCli:
             (dest / Path(path).name).write_bytes(self.sandboxes[name][path])
             return CliResult(0, b"")
         if verb == "exec":
+            self.stdins.append(stdin)
             return self.exec_result
         if verb == "delete":
             self.sandboxes.pop(argv[3], None)
@@ -94,6 +96,7 @@ def test_argv_is_pinned_by_digest_and_never_a_shell_string():
     create = next(c for c in cli.calls if c[2] == "create")
     assert f"nvcr.io/nvidia/base/ubuntu@{DIGEST}" in create
     assert "--policy" in create and create[-3] == "--" and create[-2] == "sleep"
+    assert "--detach" in create and "--no-tty" in create
     exec_call = next(c for c in cli.calls if c[2] == "exec")
     assert exec_call[-2:] == [
         "true",
@@ -184,4 +187,52 @@ def test_tagged_image_ref_is_accepted_and_args_cannot_be_options():
         assert denied.status == "DENIED" and denied.error_class == "ARGUMENT_DENIED"
     with pytest.raises(RunnerError, match="ARTIFACT_NAME_DENIED"):
         p.upload(handle, "..", b"x")
+    p.destroy(handle)
+
+
+def test_real_style_template_uses_workdir_stdin_and_output_path():
+    from services.runner.openshell import CommandTemplate
+
+    cli = FakeCli()
+    template = CommandTemplate(
+        argv=(
+            "py",
+            "--",
+        ),
+        workdir="/workspace/repo",
+        arg_ok=lambda a: a.endswith(".py"),
+    )
+    p = OpenShellProvider(
+        image_ref="x/y",
+        templates={
+            "PYTEST_FILES_MEASURED_V1": template,
+            "EXTRACT_SOURCE_V1": ("true",),
+        },
+        run=cli,
+        poll_seconds=0.01,
+    )
+    handle = p.start(spec())
+    missing = p.execute(
+        handle, ExecRequest(command_id="EXTRACT_SOURCE_V1", stdin_artifact="src.tar")
+    )
+    assert missing.error_class == "STDIN_ARTIFACT_MISSING"
+    p.upload(handle, "src.tar", b"TARBYTES")
+    p.execute(
+        handle, ExecRequest(command_id="EXTRACT_SOURCE_V1", stdin_artifact="src.tar")
+    )
+    assert cli.stdins[-1] == b"TARBYTES"
+    p.execute(
+        handle, ExecRequest(command_id="PYTEST_FILES_MEASURED_V1", args=("t/a.py",))
+    )
+    call = [c for c in cli.calls if c[2] == "exec"][-1]
+    assert (
+        "--workdir" in call and call[call.index("--workdir") + 1] == "/workspace/repo"
+    )
+    assert call[-3:] == ["py", "--", "t/a.py"]
+    denied = p.execute(
+        handle, ExecRequest(command_id="PYTEST_FILES_MEASURED_V1", args=("-c",))
+    )
+    assert denied.error_class == "ARGUMENT_DENIED"
+    cli.sandboxes[handle.sandbox_id]["/sandbox/replayforge-result.xml"] = b"<xml/>"
+    assert p.collect(handle, "replayforge-result.xml") == b"<xml/>"
     p.destroy(handle)

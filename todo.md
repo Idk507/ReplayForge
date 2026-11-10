@@ -57,7 +57,9 @@ Sandbox: Nebius OCI import is time-boxed; if it keeps failing, switch to NVIDIA
 OpenShell on a remote Linux host, then a managed microVM sandbox. See
 docs/sandbox-fallback-plan.md. Done 2026-11-06: provider-neutral port + fake + contract
 suite (unit+contract 1272 passed); OpenShell adapter + live inert WSL run done 2026-11-10 (TEST_TRANSPORT);
-runner routing, Python/pytest image, deny-all policy and remote host still open. Unchecked/unrun: no OpenShell call has been made;
+Python/pytest image, real extractor+pytest templates and a hard-Landlock no-network
+policy also run live on WSL (2026-11-10, TEST_TRANSPORT, 3/3); runner routing
+(baseline/verification workers), measurement/receipts and a remote host still open. Unchecked/unrun: no OpenShell call has been made;
 any external provider, spend or real repository needs user authorization.
 
 ## Superseded focus - public full-stack deployment, 2026-10-30 (deployment deleted by the user 2026-11-04)

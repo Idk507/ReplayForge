@@ -3604,3 +3604,6 @@ Added services/runner/openshell.py, tests/unit/test_openshell_provider.py (12), 
 
 ### 2026-11-10 pytest runner image
 Built images/pytest-runner (local replayforge/pytest-runner:0.1.0). `python -m scripts.check_openshell --live --wsl-distro Ubuntu --pytest` PASSED on rerun after one NOT_READY; unit+contract and gates below.
+
+### 2026-11-10 real templates via OpenShell
+Added openshell_templates.py, CommandTemplate/stdin support, sandbox-policy.yaml, image 0.2.0. `python -m scripts.check_openshell --live --wsl-distro Ubuntu --pytest --real-templates` PASSED 3/3 (TEST_TRANSPORT). Gates below.

@@ -184,3 +184,31 @@ in Ubuntu, the same inert probes worked (sandboxes `rf-spike-3` to `-6`, all del
 - The image is a local build, not a registry image, so it carries no registry
   provenance; an attestable identity still needs a registry push or equivalent.
   Still open: real measured-pytest/extractor templates, deny-all policy, remote host.
+
+## Progress (2026-11-10): real templates wired through the port
+- Port: `ExecRequest.stdin_artifact` (bytes of an uploaded artifact piped to the
+  command). Adapter: `CommandTemplate` (fixed argv, optional workdir, per-template
+  argument validator), `--detach --no-tty` on create, `openshell.not_ready` log with
+  the last phase, fail-fast on terminal phases.
+- `services/runner/openshell_templates.py`: extractor = the Nebius
+  `EXTRACT_PROGRAM` (`python -I -S -c`, tar on stdin); pytest = the application's
+  `pytest_argv` prefix. A test pins the prefix against `pytest_argv`; the only
+  difference is the junit path (`/sandbox/...` instead of `/tmp/...`) because the
+  CLI only downloads from `/sandbox`. Test paths must be repo-relative `.py` files.
+- Image 0.2.0 adds `/workspace/repo` (uid 1000): ID
+  `sha256:29080d9c3c516dc65f655b2b3bebe41606f4cf4f6a5eca63bf78c760878440eb`.
+- Policy `images/pytest-runner/sandbox-policy.yaml`: default policy plus
+  `/workspace/repo` read-write and `/workspace` read-only; `landlock:
+  hard_requirement` was accepted. Observed: direct TCP to two external IPs refused
+  (`PermissionError`); DNS still answers with a proxy address (198.18.0.2), so name
+  resolution is not blocked.
+- Observed live (3 consecutive runs, `--pytest --real-templates`): PASSED; extractor
+  completed, passing test exit 0, failing test exit 1, JUnit XML collected (303 and
+  453 bytes); no sandbox left behind.
+- Earlier flakiness explained (probable): without `--detach` the sandbox waits for
+  the creating client; when that connection broke it stayed `Provisioning`. With
+  `--detach` 5 of 5 starts took about 3 s. Not proven beyond that sample.
+- Not provided by this path: workspace measurement, signed receipts, collector trust
+  binding, registry image provenance. Results are unsigned observations with origin
+  `TEST_TRANSPORT`. The reproduction/baseline/verification workers still use the
+  Nebius path; they are not yet routed through the port.

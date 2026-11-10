@@ -10,6 +10,6 @@ COPY requirements.txt /opt/requirements.txt
 RUN pip install --no-index --find-links /opt/wheelhouse --require-hashes         -r /opt/requirements.txt     && rm -rf /root/.cache
 
 # Unprivileged workload user matching the uid observed in the default sandbox.
-RUN useradd --uid 1000 --create-home --shell /bin/sh sandbox     && mkdir -p /sandbox && chown sandbox:sandbox /sandbox
+RUN useradd --uid 1000 --create-home --shell /bin/sh sandbox     && mkdir -p /sandbox /workspace/repo     && chown sandbox:sandbox /sandbox /workspace /workspace/repo
 USER sandbox
 WORKDIR /sandbox

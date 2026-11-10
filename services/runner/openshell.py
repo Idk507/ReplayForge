@@ -8,6 +8,7 @@ remote host the origin is ``TEST_TRANSPORT`` and can never support VERIFIED.
 """
 
 import hashlib
+import logging
 import os
 import re
 import subprocess
@@ -18,10 +19,11 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PureWindowsPath
-from typing import Literal
+from typing import Literal, Protocol
 from uuid import uuid4
 
 from packages.contracts.sandbox import RunnerError
+from packages.observability.logs import log_event
 from services.runner.provider import (
     ALLOWED_COMMANDS,
     Artifact,
@@ -64,7 +66,21 @@ class CliResult:
     timed_out: bool = False
 
 
-CliRunner = Callable[[Sequence[str], float], CliResult]
+class CliRunner(Protocol):
+    """Runs one CLI call; ``stdin`` (if any) is piped to the remote command."""
+
+    def __call__(
+        self, argv: Sequence[str], timeout: float, *, stdin: bytes | None = None
+    ) -> CliResult: ...
+
+
+@dataclass(frozen=True)
+class CommandTemplate:
+    """Fixed argv plus the only argument shapes the deployment will append."""
+
+    argv: tuple[str, ...]
+    workdir: str | None = None
+    arg_ok: Callable[[str], bool] = lambda a: _ARG.fullmatch(a) is not None
 
 
 def wsl_path(path: Path) -> str:
@@ -86,14 +102,17 @@ def _clean_env() -> dict[str, str]:
 def subprocess_runner(prefix: Sequence[str] = ()) -> CliRunner:
     """Real runner: argv list, no shell, bounded time, scrubbed environment."""
 
-    def run(argv: Sequence[str], timeout: float) -> CliResult:
+    def run(
+        argv: Sequence[str], timeout: float, *, stdin: bytes | None = None
+    ) -> CliResult:
         try:
             done = subprocess.run(  # noqa: S603 - argv list, fixed binary
                 [*prefix, *argv],
                 capture_output=True,
                 timeout=timeout,
                 env=_clean_env(),
-                stdin=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL if stdin is None else None,
+                input=stdin,
                 check=False,
             )
         except subprocess.TimeoutExpired:
@@ -112,7 +131,7 @@ class OpenShellProvider:
         self,
         *,
         image_ref: str,
-        templates: Mapping[str, tuple[str, ...]],
+        templates: Mapping[str, tuple[str, ...] | CommandTemplate],
         run: CliRunner | None = None,
         designated_remote: bool = False,
         policy_path: str | None = None,
@@ -128,7 +147,10 @@ class OpenShellProvider:
         if not set(templates) <= ALLOWED_COMMANDS:
             raise RunnerError("OPENSHELL_TEMPLATE_UNKNOWN")
         self._image_ref = image_ref
-        self._templates = {k: tuple(v) for k, v in templates.items()}
+        self._templates = {
+            k: v if isinstance(v, CommandTemplate) else CommandTemplate(tuple(v))
+            for k, v in templates.items()
+        }
         self._run = run or subprocess_runner()
         self._origin: Origin = (
             "REMOTE_SERVICE" if designated_remote else "TEST_TRANSPORT"
@@ -159,6 +181,7 @@ class OpenShellProvider:
             "openshell", "sandbox", "create", "--name", name,
             "--from", f"{self._image_ref}@{spec.image_digest}",
             "--cpu", self._cpu, "--memory", self._memory,
+            "--detach", "--no-tty",  # no client attachment to wait for or lose
         ]  # fmt: skip
         if self._policy:
             argv += ["--policy", self._policy]
@@ -169,15 +192,27 @@ class OpenShellProvider:
         state = _State(spec=spec)
         self._live[name] = state
         deadline = time.monotonic() + self._ready_timeout
+        phase = "Absent"
         while time.monotonic() < deadline:
-            if self._phase(name) == "Ready":
+            phase = self._phase(name)
+            if phase == "Ready":
                 return SandboxHandle(
                     sandbox_id=name, origin=self._origin, image_digest=spec.image_digest
                 )
+            if phase in {"Error", "Failed", "Completed"}:
+                break  # terminal before Ready; waiting longer cannot help
             time.sleep(self._poll)
-        self.destroy(SandboxHandle(
-            sandbox_id=name, origin=self._origin, image_digest=spec.image_digest
-        ))  # fmt: skip
+        log_event(
+            "openshell.not_ready",
+            level=logging.WARNING,
+            status=phase,
+            duration_ms=int(self._ready_timeout * 1000),
+        )
+        self.destroy(
+            SandboxHandle(
+                sandbox_id=name, origin=self._origin, image_digest=spec.image_digest
+            )
+        )
         raise RunnerError("SANDBOX_NOT_READY")
 
     def _spawn_create(self, name: str, argv: list[str], timeout: float) -> None:
@@ -209,6 +244,7 @@ class OpenShellProvider:
         if result.returncode != 0:
             raise RunnerError("ARTIFACT_UPLOAD_FAILED")
         state.files.add(name)
+        state.data[name] = data
         return Artifact(
             name=name, sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data)
         )
@@ -223,17 +259,25 @@ class OpenShellProvider:
             return self._result(
                 "DENIED", None, b"", False, now, "COMMAND_NOT_CONFIGURED"
             )
-        if not all(_ARG.fullmatch(a) for a in request.args):
+        if not all(template.arg_ok(a) for a in request.args):
             return self._result("DENIED", None, b"", False, now, "ARGUMENT_DENIED")
+        stdin: bytes | None = None
+        if request.stdin_artifact is not None:
+            stdin = state.data.get(request.stdin_artifact)
+            if stdin is None:
+                return self._result(
+                    "DENIED", None, b"", False, now, "STDIN_ARTIFACT_MISSING"
+                )
         if state.commands >= state.spec.max_commands:
             return self._result("DENIED", None, b"", False, now, "COMMAND_BUDGET")
         state.commands += 1
         timeout = state.spec.timeout_seconds
-        done = self._run(
-            ["openshell", "sandbox", "exec", "-n", handle.sandbox_id,
-             "--timeout", str(timeout), "--", *template, *request.args],
-            timeout + 10.0,
-        )  # fmt: skip
+        argv = ["openshell", "sandbox", "exec", "-n", handle.sandbox_id]
+        argv += ["--timeout", str(timeout)]
+        if template.workdir is not None:
+            argv += ["--workdir", template.workdir]
+        argv += ["--", *template.argv, *request.args]
+        done = self._run(argv, timeout + 10.0, stdin=stdin)
         limit = state.spec.max_output_bytes
         output = done.output[:limit]
         truncated = len(done.output) > limit
@@ -273,7 +317,8 @@ class OpenShellProvider:
         with tempfile.TemporaryDirectory(dir=self._stage) as tmp:
             result = self._run(
                 ["openshell", "sandbox", "download", handle.sandbox_id,
-                 f"{WORKDIR}/{name}", self._local_path(Path(tmp))],
+                 f"{WORKDIR}/{name}",
+                 self._local_path(Path(tmp))],
                 60.0,
             )  # fmt: skip
             target = Path(tmp) / name
@@ -309,3 +354,4 @@ class _State:
 
     def __post_init__(self) -> None:
         self.files: set[str] = set()
+        self.data: dict[str, bytes] = {}

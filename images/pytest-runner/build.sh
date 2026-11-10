@@ -8,5 +8,5 @@ trap 'rm -rf "$stage"' EXIT
 cp "$here/Dockerfile" "$here/requirements.txt" "$stage/"
 mkdir "$stage/wheelhouse"
 cp artifacts/nebius-pytest-wheelhouse/*.whl "$stage/wheelhouse/"
-docker build -t replayforge/pytest-runner:0.1.0 "$stage"
-docker image inspect replayforge/pytest-runner:0.1.0 --format '{{.Id}}'
+docker build -t replayforge/pytest-runner:0.2.0 "$stage"
+docker image inspect replayforge/pytest-runner:0.2.0 --format '{{.Id}}'
