@@ -3598,3 +3598,6 @@ No live provider call, remote write or cloud charge occurred. Nothing is VERIFIE
 
 ### 2026-11-06 sandbox provider port
 Added services/runner/provider.py and tests/contract (3 tests). ruff/format/mypy clean; `pytest tests/unit tests/contract` 1272 passed, exit 0. No external call. Adapters pending authorization.
+
+### 2026-11-10 OpenShell adapter
+Added services/runner/openshell.py, tests/unit/test_openshell_provider.py (12), scripts/check_openshell.py, docs/command-reference.md. ruff/format/mypy clean; unit+contract 1284 passed. Live inert run `python -m scripts.check_openshell --live --wsl-distro Ubuntu` PASSED (TEST_TRANSPORT). No cloud call.

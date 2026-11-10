@@ -21,15 +21,15 @@ DIGEST = "sha256:" + "a" * 64
 SHA = "b" * 40
 
 
-def spec(**overrides: object) -> SandboxSpec:
-    return SandboxSpec(image_digest=DIGEST, repo_sha=SHA, **overrides)  # type: ignore[arg-type]
+def spec(digest: str = DIGEST, **overrides: object) -> SandboxSpec:
+    return SandboxSpec(image_digest=digest, repo_sha=SHA, **overrides)  # type: ignore[arg-type]
 
 
-def assert_provider_contract(provider: SandboxProvider) -> None:
+def assert_provider_contract(provider: SandboxProvider, digest: str = DIGEST) -> None:
     """The six-point contract from docs/sandbox-fallback-plan.md, as assertions."""
     # 1. Environment identity is recorded on the handle.
-    handle = provider.start(spec())
-    assert handle.image_digest == DIGEST
+    handle = provider.start(spec(digest))
+    assert handle.image_digest == digest
     assert handle.origin == provider.origin
 
     # 2/3. No credential or egress knobs exist in the request model at all.
@@ -57,7 +57,7 @@ def assert_provider_contract(provider: SandboxProvider) -> None:
         provider.collect(handle, "missing.txt")
 
     # 6. Command budget and timeout are enforced; teardown is idempotent and final.
-    small = provider.start(spec(max_commands=1))
+    small = provider.start(spec(digest, max_commands=1))
     assert (
         provider.execute(small, ExecRequest(command_id="EXTRACT_SOURCE_V1")).status
         == "COMPLETED"
@@ -75,7 +75,7 @@ def assert_provider_contract(provider: SandboxProvider) -> None:
             call(handle)
     provider.destroy(small)
     unknown = SandboxHandle(
-        sandbox_id="never-started-1", origin=provider.origin, image_digest=DIGEST
+        sandbox_id="never-started-1", origin=provider.origin, image_digest=digest
     )
     with pytest.raises(RunnerError, match="SANDBOX_NOT_AVAILABLE"):
         provider.execute(unknown, ExecRequest(command_id="EXTRACT_SOURCE_V1"))

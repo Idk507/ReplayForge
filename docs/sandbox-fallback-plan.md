@@ -147,3 +147,21 @@ in Ubuntu, the same inert probes worked (sandboxes `rf-spike-3` to `-6`, all del
 - Next: write `OpenShellProvider` behind `services/runner/provider.py` (CLI first,
   Python SDK later) and run `assert_provider_contract` against it; build the
   Python+pytest image; test a custom deny-all policy.
+
+## Progress (2026-11-10): OpenShell adapter
+- Added `services/runner/openshell.py` (`OpenShellProvider`: argv-only CLI driver,
+  scrubbed environment, image pinned by digest, fixed command templates supplied by
+  the deployment, origin `TEST_TRANSPORT` unless `designated_remote=True`) and
+  `scripts/check_openshell.py` (opt-in `--live`).
+- Observed: 12 fake-CLI unit tests pass; ruff/format/mypy (175 files) clean;
+  unit+contract 1284 passed. Live inert contract run through WSL
+  (`python -m scripts.check_openshell --live --wsl-distro Ubuntu`): PASSED, origin
+  TEST_TRANSPORT, image `nvcr.io/nvidia/base/ubuntu@sha256:fef8f270...`; no sandbox
+  left behind afterwards.
+- Finding fixed: files staged on `/mnt/c` (DrvFs) reached the sandbox as 19 zero
+  bytes; staging via the distro filesystem (`//wsl$/Ubuntu/tmp/...`) round-trips
+  correctly.
+- Still open: the confined runner is not routed through the port; the real command
+  templates (extractor, measured pytest) and a Python+pytest image do not exist
+  here yet (templates in the live check are inert `true`); custom deny-all policy
+  untested; designated remote host not chosen. Nothing is VERIFIED.
