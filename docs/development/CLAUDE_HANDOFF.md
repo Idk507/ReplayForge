@@ -49,6 +49,11 @@ order-dependent downgrade tests, Playwright scope. Evidence logs retained under 
 - User deleted the Azure deployment; finish the full local workflow first.
 - If Nebius sandbox keeps failing, use NVIDIA OpenShell (remote Linux host), then a managed microVM. Plan: `docs/sandbox-fallback-plan.md`. Nothing run against OpenShell yet; external use needs user authorization.
 
+## Local sandbox lane (2026-11-10)
+- OpenShell adapter + labelled fake behind `services/runner/provider.py`; real extractor/pytest templates; runner image `images/pytest-runner` (local build); local baseline lane (`scripts/local_baseline.py`) observed the checkout fixture failing on original source (TEST_TRANSPORT, never advances a run).
+- Full backend on 9ae1a25: 1903 passed, 3 skipped, exit 0 (docs/evidence/full-backend-local-20261110a.*).
+- Open decisions: durable routing needs a non-verifiable LOCAL_DEV origin; `pytest_argv -c /dev/null` empty-classname defect; remote host. See docs/sandbox-fallback-plan.md.
+
 ## NOT validated
 - No live GitHub/Nebius/sandbox call; collection evidence is `TEST_TRANSPORT`. Nothing is VERIFIED; M3/M4 open.
 - `deploy/` tooling and `.ps1` still pinned to 0036 (intentionally refuses 0037; needs review before any deploy).

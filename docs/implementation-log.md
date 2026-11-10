@@ -3610,3 +3610,6 @@ Added openshell_templates.py, CommandTemplate/stdin support, sandbox-policy.yaml
 
 ### 2026-11-10 local baseline lane
 Added services/orchestrator/local_baseline.py, scripts/local_baseline.py, pack_files refactor, env/rootdir in templates, adapter cold-start fixes. Live: checkout baseline BASELINE_FAILURE_OBSERVED/ASSERTION_MATCH; control TEST_PASSED_ON_BASELINE; check_openshell --pytest --real-templates PASSED x2; cold start OK (15 s). Not durable, not VERIFIED.
+
+### 2026-11-10 full backend on 9ae1a25
+`REPLAYFORGE_TEST_ADMIN_PASSWORD=... uv run python -m scripts.test_postgres --evidence-name full-backend-local-20261110a.xml --timeout-seconds 1800`: 1903 passed, 3 skipped (Docker/public-deployment), exit 0, 18m40s. Evidence: docs/evidence/full-backend-local-20261110a.log/.xml.
