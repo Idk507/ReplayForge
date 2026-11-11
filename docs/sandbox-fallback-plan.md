@@ -243,3 +243,22 @@ in Ubuntu, the same inert probes worked (sandboxes `rf-spike-3` to `-6`, all del
   synchronously, retries failed creates until the ready deadline only while no sandbox
   of that name exists, and waits for a Connected gateway first. A forced cold start
   (`wsl --terminate`) completed in 15 s.
+
+## Progress (2026-11-11): local patch check
+- Added `services/runner/patch_apply.py` (strict in-memory diff applier on top of
+  the admission grammar via new `diff_summary`; exact match, no fuzz, modify-only,
+  no-op and encoding denials), `services/orchestrator/local_repair.py`
+  (baseline -> candidate -> clean replay over the port; stops at the first unmet
+  condition; clean replay must rebuild a byte-identical archive; JUnit must show
+  exactly the expected number of clean cases) and `scripts/local_repair.py`.
+  `run_tests_in_fresh_sandbox` was extracted from the baseline lane.
+- Observed live on the checkout fixture (TEST_TRANSPORT, 3 sandboxes per run, none
+  left behind): good candidate fix -> `PATCH_REPLAY_PASSED` (candidate and clean
+  replay each ran 2 tests: reproduction + oracle, exit 0); amount-based dedupe
+  ("bad patch") -> reproduction passes but the oracle fails, `CANDIDATE_FAILED /
+  TESTS_FAILED`, no replay run.
+- The patch here is the repository-owned fixture fix, not model output: no
+  inference was used. Real PatchAgent output still needs authorized inference.
+- Flags are always `can_authorize_verification=False`, `can_open_pull_request=False`,
+  `advances_run_state=False`. The durable verifier/evidence/approval stages are
+  unchanged and still need signed REMOTE_SERVICE evidence.

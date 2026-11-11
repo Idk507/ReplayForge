@@ -113,6 +113,63 @@ def _archive(item: LocalBaselineInput) -> bytes:
     return archive
 
 
+@dataclass(frozen=True)
+class SandboxRun:
+    """What one fresh sandbox produced; raw output is never retained."""
+
+    steps: tuple[StepRecord, ...]
+    pytest_result: ExecResult | None
+    junit: bytes | None
+
+
+def run_tests_in_fresh_sandbox(
+    provider: SandboxProvider,
+    *,
+    image_digest: str,
+    source_commit: str,
+    archive: bytes,
+    test_paths: tuple[str, ...],
+    run_id: UUID,
+    trace_id: UUID,
+    timeout_seconds: int = 60,
+) -> SandboxRun:
+    """Extract the archive and run pytest on ``test_paths``; always destroy."""
+    steps: list[StepRecord] = []
+    junit: bytes | None = None
+    pytest_result: ExecResult | None = None
+    spec = SandboxSpec(
+        image_digest=image_digest,
+        repo_sha=source_commit,
+        timeout_seconds=timeout_seconds,
+        max_commands=2,
+    )
+    handle = provider.start(spec)
+    try:
+        with timed("baseline.local.run", run_id=run_id, trace_id=trace_id):
+            provider.upload(handle, "source.tar", archive)
+            extract = provider.execute(
+                handle,
+                ExecRequest(
+                    command_id="EXTRACT_SOURCE_V1", stdin_artifact="source.tar"
+                ),
+            )
+            steps.append(_record("EXTRACT", extract))
+            if extract.status == "COMPLETED":
+                pytest_result = provider.execute(
+                    handle,
+                    ExecRequest(command_id="PYTEST_FILES_MEASURED_V1", args=test_paths),
+                )
+                steps.append(_record("PYTEST", pytest_result))
+                if pytest_result.exit_code in {0, 1}:
+                    try:
+                        junit = provider.collect(handle, _JUNIT)
+                    except RunnerError:
+                        junit = None
+    finally:
+        provider.destroy(handle)
+    return SandboxRun(tuple(steps), pytest_result, junit)
+
+
 def run_local_baseline(
     provider: SandboxProvider, item: LocalBaselineInput
 ) -> LocalBaselineObservation:
@@ -138,44 +195,20 @@ def run_local_baseline(
         observed_at=datetime.now(UTC),
         trace_id=trace_id,
     )
-    steps: list[StepRecord] = []
-    junit: bytes | None = None
-    pytest_result: ExecResult | None = None
-    spec = SandboxSpec(
-        image_digest=item.image_digest,
-        repo_sha=item.source_commit,
-        timeout_seconds=plan.timeout_seconds,
-        max_commands=2,
-    )
     log_event("baseline.local.start", run_id=item.run_id, trace_id=trace_id)
-    handle = provider.start(spec)
-    try:
-        with timed("baseline.local.run", run_id=item.run_id, trace_id=trace_id):
-            provider.upload(handle, "source.tar", archive)
-            extract = provider.execute(
-                handle,
-                ExecRequest(
-                    command_id="EXTRACT_SOURCE_V1", stdin_artifact="source.tar"
-                ),
-            )
-            steps.append(_record("EXTRACT", extract))
-            if extract.status == "COMPLETED":
-                pytest_result = provider.execute(
-                    handle,
-                    ExecRequest(
-                        command_id="PYTEST_FILES_MEASURED_V1",
-                        args=(item.reproduction.target_path,),
-                    ),
-                )
-                steps.append(_record("PYTEST", pytest_result))
-                if pytest_result.exit_code in {0, 1}:
-                    try:
-                        junit = provider.collect(handle, _JUNIT)
-                    except RunnerError:
-                        junit = None
-    finally:
-        provider.destroy(handle)
-    status, reason = _classify(plan, extract.status, pytest_result, junit, item)
+    ran = run_tests_in_fresh_sandbox(
+        provider,
+        image_digest=item.image_digest,
+        source_commit=item.source_commit,
+        archive=archive,
+        test_paths=(item.reproduction.target_path,),
+        run_id=item.run_id,
+        trace_id=trace_id,
+        timeout_seconds=plan.timeout_seconds,
+    )
+    steps, junit, pytest_result = list(ran.steps), ran.junit, ran.pytest_result
+    extract_status = ran.steps[0].status
+    status, reason = _classify(plan, extract_status, pytest_result, junit, item)
     log_event(
         "baseline.local.done", run_id=item.run_id, trace_id=trace_id, status=status
     )

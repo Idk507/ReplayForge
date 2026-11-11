@@ -3613,3 +3613,6 @@ Added services/orchestrator/local_baseline.py, scripts/local_baseline.py, pack_f
 
 ### 2026-11-10 full backend on 9ae1a25
 `REPLAYFORGE_TEST_ADMIN_PASSWORD=... uv run python -m scripts.test_postgres --evidence-name full-backend-local-20261110a.xml --timeout-seconds 1800`: 1903 passed, 3 skipped (Docker/public-deployment), exit 0, 18m40s. Evidence: docs/evidence/full-backend-local-20261110a.log/.xml.
+
+### 2026-11-11 local patch check
+Added patch_apply.py, local_repair.py, scripts/local_repair.py (+ tests). Live: good patch PATCH_REPLAY_PASSED; bad patch CANDIDATE_FAILED. Gates and full backend below.

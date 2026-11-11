@@ -385,3 +385,25 @@ python ... -m pytest -c /dev/null ... --rootdir=/workspace/repo -- tests/test_x.
 `--rootdir` fixes pytest's root directory. Without it, `-c /dev/null` makes pytest use
 `/dev` as the root, JUnit `classname` comes out empty, and the strict report parser
 rejects the report.
+
+---
+
+## 9. Local patch check (baseline -> candidate -> clean replay)
+
+```powershell
+uv run python -m scripts.local_repair --live --wsl-distro Ubuntu
+uv run python -m scripts.local_repair --live --wsl-distro Ubuntu --bad-patch
+```
+| Part | Meaning |
+|---|---|
+| `--live` | required opt-in; without it the script prints `NOT_RUN` and exits 2 |
+| `--wsl-distro Ubuntu` | run the `openshell` CLI inside that WSL distro |
+| `--bad-patch` | use a plausible but wrong fix (dedupes by amount, not checkout id) to show that the extra oracle test catches it |
+
+What it does, in three fresh sandboxes (each destroyed afterwards):
+1. **Baseline**: original checkout source plus the reproduction test must fail with the expected assertion.
+2. **Candidate**: the repository-owned candidate fix is applied in memory with a strict diff applier (exact context match, no fuzz, modify-only, tests untouchable), then the unchanged reproduction test and the oracle test must both pass, with a strictly parsed JUnit report showing exactly 2 clean cases.
+3. **Clean replay**: the archive is rebuilt from the original files and the diff, must be byte-identical to the candidate archive, and passes again in a new sandbox.
+
+Expected: good patch -> `PATCH_REPLAY_PASSED`; bad patch -> `CANDIDATE_FAILED / TESTS_FAILED`. Every observation carries
+`can_authorize_verification: false`, `can_open_pull_request: false`, `advances_run_state: false`.

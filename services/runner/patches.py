@@ -122,6 +122,11 @@ def _paths(diff: str) -> tuple[tuple[str, ...], int]:
     return tuple(paths), changed
 
 
+def diff_summary(diff: str) -> tuple[tuple[str, ...], int]:
+    """Validate the strict diff grammar; return (changed paths, changed line count)."""
+    return _paths(diff)
+
+
 def admit_patch(
     diff: str,
     run: RunState,
