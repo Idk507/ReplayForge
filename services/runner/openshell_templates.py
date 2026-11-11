@@ -7,15 +7,13 @@ drift. Nothing here measures the workspace or signs receipts; that trust layer
 the OpenShell path yet, so results stay unsigned observations.
 """
 
+from packages.contracts.execution import REPO_ROOT
 from packages.policies.repository import safe_tree_path
 from services.runner.materialization import EXTRACT_PROGRAM
 from services.runner.openshell import CommandTemplate
 
-REPO_ROOT = "/workspace/repo"
-
 # Mirrors packages.contracts.execution.pytest_argv(no_bytecode=True) up to "--",
-# except the junit path (/tmp there; /sandbox here so it can be collected) and an
-# added --rootdir (see the note below).
+# except the junit path (/tmp there; /sandbox here so it can be collected).
 PYTEST_PREFIX = (
     "/usr/local/bin/python",
     "-B",
@@ -32,8 +30,6 @@ PYTEST_PREFIX = (
     "--import-mode=importlib",
     # Written under /sandbox because the CLI can only download from there.
     "--junitxml=/sandbox/replayforge-result.xml",
-    # `-c /dev/null` makes pytest use /dev as rootdir, which leaves junit classnames
-    # empty and breaks inspect_baseline; pin the real repo root (see the docs).
     f"--rootdir={REPO_ROOT}",
     "--",
 )

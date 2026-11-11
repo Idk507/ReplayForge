@@ -24,18 +24,16 @@ def test_pytest_prefix_matches_application_argv():
     )
     full = pytest_argv(request, no_bytecode=True)
     cut = full.index("--")
-    expected = [
+    # The only deviation from the application argv is the junit location.
+    expected = tuple(
         "--junitxml=/sandbox/replayforge-result.xml"
         if part == "--junitxml=/tmp/replayforge-result.xml"
         else part
-        for part in full[:cut]
-    ]
-    # The only deviations from the application argv: the junit location and an
-    # added --rootdir (without it `-c /dev/null` makes /dev the rootdir and junit
-    # classnames come out empty).
-    expected += ["--rootdir=/workspace/repo", "--"]
-    assert tuple(expected) == PYTEST_PREFIX
-    assert full[cut:] == ("--", "tests/test_repro.py")
+        for part in full[: cut + 1]
+    )
+    assert expected == PYTEST_PREFIX
+    assert "--rootdir=/workspace/repo" in full  # the application argv pins it too
+    assert full[cut + 1 :] == ("tests/test_repro.py",)
 
 
 def test_extractor_template_takes_no_args_and_runs_in_repo_root():

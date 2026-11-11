@@ -262,3 +262,20 @@ in Ubuntu, the same inert probes worked (sandboxes `rf-spike-3` to `-6`, all del
 - Flags are always `can_authorize_verification=False`, `can_open_pull_request=False`,
   `advances_run_state=False`. The durable verifier/evidence/approval stages are
   unchanged and still need signed REMOTE_SERVICE evidence.
+
+## Progress (2026-11-11): pytest argv fixed in the application template
+- `packages/contracts/execution.py`: `pytest_argv` now includes
+  `--rootdir=/workspace/repo` (shared `REPO_ROOT`, also the plan cwd). Reason: with
+  `-c /dev/null` pytest used `/dev` as rootdir, real JUnit had an empty `classname`
+  and `junit_cases`/`inspect_baseline` rejected every real report (`REPORT_SCHEMA`).
+  Found when the OpenShell baseline ran real pytest; confirmed fixed live
+  (`PATCH_REPLAY_PASSED`, 2 clean tests per phase, classnames present).
+- The OpenShell template now differs from the application argv only in the junit
+  path (`/sandbox/...` vs `/tmp/...`); the drift test asserts exactly that.
+- Impact: plan hashes and any signed receipts/attestations over the old argv no
+  longer match. Plans retained before the change fail closed with
+  `COMMAND_TEMPLATE_DENIED` and must be re-planned; historical evidence files under
+  `docs/evidence/` were produced with the old argv and are unchanged (superseded for
+  any new run). The command id (`PYTEST_FILES_MEASURED_V1`) was kept, not bumped,
+  because the deployment that held retained plans was deleted and nothing else
+  persists them; revisit if a persistent environment is ever restored.

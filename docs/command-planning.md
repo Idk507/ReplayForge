@@ -22,7 +22,11 @@ mandatory before dispatch or any verification verdict.
 
 The only template is PYTEST_FILES_V1:
 
-`/usr/local/bin/python -I -m pytest -c /dev/null -o addopts= -q -p no:cacheprovider --import-mode=importlib --junitxml=/tmp/replayforge-result.xml -- <validated test files>`
+`/usr/local/bin/python -I -m pytest -c /dev/null -o addopts= -q -p no:cacheprovider --import-mode=importlib --junitxml=/tmp/replayforge-result.xml --rootdir=/workspace/repo -- <validated test files>`
+
+(`--rootdir` was added 2026-11-11: with `-c /dev/null` pytest otherwise uses `/dev` as
+its rootdir, JUnit classnames are empty and report inspection rejects the report.
+Plans retained before the change fail closed with COMMAND_TEMPLATE_DENIED.)
 
 It uses shell=false, fixed cwd /workspace/repo, 60-second timeout, no inherited
 environment and only PYTEST_DISABLE_PLUGIN_AUTOLOAD=1. Repository pytest config

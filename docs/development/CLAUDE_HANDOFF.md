@@ -52,7 +52,7 @@ order-dependent downgrade tests, Playwright scope. Evidence logs retained under 
 ## Local sandbox lane (2026-11-10)
 - OpenShell adapter + labelled fake behind `services/runner/provider.py`; real extractor/pytest templates; runner image `images/pytest-runner` (local build); local baseline lane (`scripts/local_baseline.py`) observed the checkout fixture failing on original source (TEST_TRANSPORT, never advances a run).
 - Full backend on 9ae1a25: 1903 passed, 3 skipped, exit 0 (docs/evidence/full-backend-local-20261110a.*).
-- Open decisions: durable routing needs a non-verifiable LOCAL_DEV origin; `pytest_argv -c /dev/null` empty-classname defect; remote host. See docs/sandbox-fallback-plan.md.
+- Open decisions: durable routing needs a non-verifiable LOCAL_DEV origin; (`pytest_argv` rootdir defect fixed 2026-11-11); remote host. See docs/sandbox-fallback-plan.md.
 
 ## NOT validated
 - No live GitHub/Nebius/sandbox call; collection evidence is `TEST_TRANSPORT`. Nothing is VERIFIED; M3/M4 open.

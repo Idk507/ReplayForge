@@ -3619,3 +3619,6 @@ Added patch_apply.py, local_repair.py, scripts/local_repair.py (+ tests). Live: 
 
 ### 2026-11-11 full backend on c0c7b68
 `scripts.test_postgres --evidence-name full-backend-local-20261111a.xml --timeout-seconds 1800`: 1918 passed, 3 skipped (Docker/public-deployment), exit 0, 19m36s. Evidence: docs/evidence/full-backend-local-20261111a.log/.xml.
+
+### 2026-11-11 pytest_argv rootdir fix
+Added --rootdir=/workspace/repo to pytest_argv (execution.py, REPO_ROOT), updated drift/regression tests and docs/command-planning.md. Unit+contract 1320 passed; live local_repair PATCH_REPLAY_PASSED. Full backend below.

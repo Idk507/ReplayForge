@@ -384,7 +384,7 @@ python ... -m pytest -c /dev/null ... --rootdir=/workspace/repo -- tests/test_x.
 ```
 `--rootdir` fixes pytest's root directory. Without it, `-c /dev/null` makes pytest use
 `/dev` as the root, JUnit `classname` comes out empty, and the strict report parser
-rejects the report.
+rejects the report. The application template now includes `--rootdir=/workspace/repo` itself (fixed 2026-11-11), so the OpenShell template matches it except for the junit path.
 
 ---
 
