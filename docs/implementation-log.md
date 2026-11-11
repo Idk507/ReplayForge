@@ -3616,3 +3616,6 @@ Added services/orchestrator/local_baseline.py, scripts/local_baseline.py, pack_f
 
 ### 2026-11-11 local patch check
 Added patch_apply.py, local_repair.py, scripts/local_repair.py (+ tests). Live: good patch PATCH_REPLAY_PASSED; bad patch CANDIDATE_FAILED. Gates and full backend below.
+
+### 2026-11-11 full backend on c0c7b68
+`scripts.test_postgres --evidence-name full-backend-local-20261111a.xml --timeout-seconds 1800`: 1918 passed, 3 skipped (Docker/public-deployment), exit 0, 19m36s. Evidence: docs/evidence/full-backend-local-20261111a.log/.xml.
