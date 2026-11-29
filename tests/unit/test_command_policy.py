@@ -55,6 +55,11 @@ def test_exact_command_and_bindings_without_execution_authority() -> None:
     assert result.request == request and result.retryable is False
     assert result.observed_at.utcoffset() is not None
     assert "addopts=" in result.argv and "/dev/null" in result.argv
+    # `-c /dev/null` alone makes /dev the pytest rootdir (empty JUnit classnames);
+    # the template must pin the repository root explicitly, before the `--` split.
+    assert "--rootdir=/workspace/repo" in result.argv
+    assert result.argv.index("--rootdir=/workspace/repo") < result.argv.index("--")
+    assert result.cwd == "/workspace/repo"
 
 
 @pytest.mark.parametrize(

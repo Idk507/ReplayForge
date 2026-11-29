@@ -1,7 +1,7 @@
 """Inert pytest planning vocabulary; none of these objects permit execution."""
 
 from datetime import datetime
-from typing import Literal, Self
+from typing import Final, Literal, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -43,10 +43,20 @@ class TestCommandRequest(BaseModel):
         return self
 
 
+# Fixed checkout location inside the runner; also the plan's cwd and pytest rootdir.
+REPO_ROOT: Final = "/workspace/repo"
+
+
 def pytest_argv(
     request: TestCommandRequest, *, no_bytecode: bool = False
 ) -> tuple[str, ...]:
-    """Application-owned version-one template; no shell interpolation."""
+    """Application-owned version-one template; no shell interpolation.
+
+    ``--rootdir`` is explicit because ``-c /dev/null`` would otherwise make
+    ``/dev`` the rootdir, leaving JUnit ``classname`` empty so the strict report
+    inspection rejects every real report. Plans retained before this change fail
+    closed (``COMMAND_TEMPLATE_DENIED``) and must be re-planned.
+    """
     return (
         "/usr/local/bin/python",
         *(("-B",) if no_bytecode else ()),
@@ -62,6 +72,7 @@ def pytest_argv(
         "no:cacheprovider",
         "--import-mode=importlib",
         "--junitxml=/tmp/replayforge-result.xml",
+        f"--rootdir={REPO_ROOT}",
         "--",
         *request.test_paths,
     )
@@ -86,7 +97,7 @@ class TestCommandPlan(BaseModel):
     request: TestCommandRequest
     argv: tuple[str, ...]
     shell: Literal[False] = False
-    cwd: Literal["/workspace/repo"] = "/workspace/repo"
+    cwd: Literal["/workspace/repo"] = REPO_ROOT
     env: tuple[tuple[str, str], ...] = (("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1"),)
     inherit_env: Literal[False] = False
     timeout_seconds: Literal[60] = 60

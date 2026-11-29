@@ -5,3 +5,7 @@ benchmarks/fixtures/checkout_retry/app/checkout.py text eol=lf
 
 # Keep the official Apache text byte-for-byte with Windows autocrlf enabled.
 /LICENSE -text
+# Linux-executed files must stay LF even on Windows checkouts.
+*.sh text eol=lf
+images/**/Dockerfile text eol=lf
+images/**/requirements.txt text eol=lf
