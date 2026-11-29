@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-28",
+  "command": "cd apps/web; $env:PLAYWRIGHT_WEB_PORT='3118'; npm test -- --config playwright.config.ts tests/workbench.spec.ts -g 'synthetic contract: rejected gate'",
+  "result": "exit 0; 1 passed; 0 failed; 0 skipped",
+  "evidence": "docs/evidence/m3-workbench-gate-details.xml",
+  "evidence_sha256": "f52856ee80f35a710a25ed8c803e92111c64a17efdb8201ad804a54a9c58e99a",
+  "classification": "synthetic Playwright contract test; not live execution evidence",
+  "related_checks": [
+    {
+      "command": "cd apps/web; npm run build",
+      "result": "exit 0"
+    },
+    {
+      "command": "cd apps/web; npm run lint",
+      "result": "exit 0"
+    },
+    {
+      "command": "cd apps/web; npm run typecheck",
+      "result": "exit 0"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.558" timestamp="2026-10-27T06:03:11.796207+05:30" hostname="dhanu"><testcase classname="tests.unit.test_patch_gateway" name="test_source_without_final_newline_produces_exactly_applicable_diff" time="0.207"><failure message="packages.providers.nebius.ProbeError: PATCH_CONTEXT_DENIED">def test_source_without_final_newline_produces_exactly_applicable_diff() -&gt; None:
+        from services.runner.candidate_workspace import _apply
+    
+        run, grant, owner = context()
+        config = NebiusConfig.from_env({"NEBIUS_API_KEY": "test-secret"})
+        response = {"replacements": {"src/a.py": "x=2\n"}, "justification": "fix",
+                    "expected_test_delta": "passes", "risk_notes": "not executed"}
+        transport = httpx.MockTransport(lambda _: httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(response)}}]
+        }))
+&gt;       proposal, _ = request_patch(config, {"src/a.py": "x=1"}, "failure", run, grant,
+                                    owner, transport=transport)
+
+tests\unit\test_patch_gateway.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+config = NebiusConfig(api_key=SecretStr('**********'), base_url='https://api.tokenfactory.us-central1.nebius.com/v1/', model='nvidia/nemotron-3-super-120b-a12b')
+sources = {'src/a.py': 'x=1'}, failure = 'failure'
+run = RunState(schema_version='1.0', run_id=UUID('83f4f965-cd2e-4235-ab16-45cb347de60b'), incident_id=UUID('f8b42cae-7236-47..., research_searches=2, patch_attempts=3, execution_seconds=900, estimated_spend_microusd=2000000), failure_reason=None)
+grant = RepositoryGrant(repository_id=UUID('7d7c3535-62fa-4c93-9ea7-5ca529450add'), owner_id=UUID('8a2e7c6f-8ee5-44b5-bfa2-609...('src/', 'app/', 'tests/'), consent=True, private=False, private_access_approved=False, policy_version='repository-v1')
+caller = UUID('8a2e7c6f-8ee5-44b5-bfa2-60930710bac4')
+
+    def request_patch(
+        config: NebiusConfig,
+        sources: Mapping[str, str],
+        failure: str,
+        run: RunState,
+        grant: RepositoryGrant,
+        caller: UUID,
+        *,
+        transport: httpx.BaseTransport | None = None,
+        before_submit: Callable[[RequestIdentity], None] | None = None,
+    ) -&gt; tuple[PatchProposal, PatchAdmission]:
+        """Issue at most one approved call; never apply or execute its output.
+    
+        Caller must provide sanitized source and reserve model/spend budget before
+        invoking. Baseline provenance is the reducer's responsibility. A reference
+        alone is not proof of baseline failure. No automatic retries are performed.
+        """
+        config = NebiusConfig.from_env(
+            {
+                "NEBIUS_API_KEY": config.api_key.get_secret_value(),
+                "NEBIUS_BASE_URL": config.base_url,
+                "NEBIUS_MODEL_PRIMARY": config.model,
+            }
+        )
+        run = RunState.model_validate(run.model_dump())
+        grant = RepositoryGrant.model_validate(grant.model_dump())
+        if (
+            not admit(grant, caller, run.repository_id, run.source_commit).allowed
+            or run.current_stage != Stage.PATCHING
+            or run.cancellation_requested
+            or run.remaining_budget.patch_attempts &lt; 1
+            or run.baseline_result_ref is None
+            or run.reproduction_test_ref is None
+            or run.source_manifest_ref is None
+        ):
+            raise ProbeError("PATCH_GENERATION_DENIED")
+        if (
+            not sources
+            or len(sources) &gt; 8
+            or not isinstance(failure, str)
+            or not 1 &lt;= len(failure) &lt;= 256
+        ):
+            raise ProbeError("PATCH_CONTEXT_DENIED")
+        if any(
+            not isinstance(path, str)
+            or not isinstance(body, str)
+            # The patch parser accepts LF-terminated text only; reject before the
+            # paid request rather than generating a diff that cannot be admitted.
+            or (bool(body) and not body.endswith("\n"))
+            or "\r" in body
+            or "\0" in body
+            or not path.startswith(("app/", "src/"))
+            or not path.endswith(".py")
+            or not allowed_entry(grant, path, "100644")
+            for path, body in sources.items()
+        ):
+&gt;           raise ProbeError("PATCH_CONTEXT_DENIED")
+E           packages.providers.nebius.ProbeError: PATCH_CONTEXT_DENIED
+
+packages\providers\patch.py:100: ProbeError</failure></testcase></testsuite></testsuites>

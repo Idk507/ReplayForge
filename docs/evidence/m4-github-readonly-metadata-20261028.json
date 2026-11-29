@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-10-28",
+  "source": "GET https://api.github.com/repos/Idk507/ReplayForge through the connected read-only GitHub fetch tool",
+  "full_name": "Idk507/ReplayForge",
+  "html_url": "https://github.com/Idk507/ReplayForge",
+  "visibility": "public",
+  "private": false,
+  "default_branch": "main",
+  "license": null,
+  "github_updated_at": "2026-10-27T08:55:25Z",
+  "submission_implication": "A public repository is available, but an open-source license is not configured."
+}

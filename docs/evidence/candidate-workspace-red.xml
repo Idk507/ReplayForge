@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="0.971" timestamp="2026-10-25T21:15:00.125944+05:30" hostname="dhanu"><testcase classname="" name="tests.unit.test_candidate_workspace" time="0.000"><error message="collection failure">ImportError while importing test module 'C:\Users\dhanu\Downloads\ReplayForge\tests\unit\test_candidate_workspace.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\test_candidate_workspace.py:14: in &lt;module&gt;
+    from services.runner.candidate_workspace import prepare_candidate
+E   ModuleNotFoundError: No module named 'services.runner.candidate_workspace'</error></testcase></testsuite></testsuites>

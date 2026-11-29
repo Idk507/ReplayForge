@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "observed_on": "2026-10-28",
+  "evidence_origin": "LOCAL_PLAYWRIGHT_CONSOLE_RESULT",
+  "command": "npm test -- --config playwright.codex-m3-20261028.config.ts tests/workbench.spec.ts",
+  "target": "existing loopback Next.js app at http://127.0.0.1:3000",
+  "result": {
+    "exit_code": 1,
+    "passed": 3,
+    "failed": 8,
+    "skipped": 1,
+    "duration": "3.8 minutes"
+  },
+  "observed_failure": {
+    "expected": "local-bearer synthetic run list and run detail",
+    "actual": "GitHub-session sign-in page",
+    "interpretation": "test configuration authentication-mode mismatch; this run is not accepted browser evidence"
+  },
+  "test_server_started_or_stopped": false,
+  "database_or_external_write": false,
+  "junit_retained": false,
+  "limitations": [
+    "The Playwright runner later cleaned its test-results output directory before the separate session-mode run; no JUnit from this first run remains.",
+    "This test did not exercise an authenticated live session or production API."
+  ],
+  "related_session_mode_result": {
+    "command": "npm test -- --config playwright.codex-m3-auth-20261028.config.ts",
+    "exit_code": 0,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "junit": "apps/web/test-results/m3-auth-workbench-recheck-20261028.xml",
+    "evidence_note": "Synthetic intercepted provider/session responses; no real login or GitHub write."
+  }
+}

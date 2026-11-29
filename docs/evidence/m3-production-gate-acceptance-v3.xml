@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="42" time="55.286" timestamp="2026-10-28T10:59:40.150927+05:30" hostname="dhanu"><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_unowned_run_before_reading_phase_rows" time="3.779" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_requires_durable_baseline_preparation_and_assessor" time="2.630" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_test_transport_trust" time="2.844" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_stale_worker_fence" time="3.086" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_revoked_repository_consent" time="2.710"><failure message="TypeError: tuple indices must be integers or slices, not str">store = &lt;services.persistence.store.Store object at 0x000001A09A193170&gt;
+
+    def test_loader_rejects_revoked_repository_consent(store):
+        lease, owner, run, _, receipt_verifier = inputs(store, include_suite=True)
+        producer = _producer(store, receipt_verifier)
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            row = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            assert row is not None
+&gt;           grant = {**row["grant_json"], "consent": False}
+                       ^^^^^^^^^^^^^^^^^
+E           TypeError: tuple indices must be integers or slices, not str
+
+tests\integration\test_production_verification_loader.py:85: TypeError</failure></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_replay_operation_mismatch" time="3.311"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'GATE_PHASE_BINDING_DENIED'&#10;  Actual message: 'GATE_BASELINE_EVIDENCE_MISSING'">store = &lt;services.persistence.store.Store object at 0x000001A09A193170&gt;
+
+    def test_loader_rejects_replay_operation_mismatch(store):
+        lease, owner, run, _, receipt_verifier = inputs(store, include_suite=True)
+        producer = _producer(store, receipt_verifier)
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            conn.execute(
+                "UPDATE replay_submission_results SET operation_id=%s "
+                "WHERE run_id=%s AND phase='CANDIDATE'",
+                (uuid4(), run.run_id),
+            )
+        with pytest.raises(StoreError, match="GATE_PHASE_BINDING_DENIED"):
+&gt;           producer.artifacts(lease, owner)
+
+tests\integration\test_production_verification_loader.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\orchestrator\production_verification.py:180: in artifacts
+    return self._load(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.orchestrator.production_verification.ProductionGateProducer object at 0x000001A09A32AA20&gt;
+run_id = UUID('e930dbd8-c8ee-48e0-a515-93633bd73a27')
+owner = UUID('46ef7bbf-2613-4714-8c5e-42a1acfdaa3c')
+
+    def _load(
+        self,
+        run_id: UUID,
+        owner: UUID,
+        *,
+        require_bundle: bool,
+        allow_terminal: bool = False,
+        lease: Lease | None = None,
+    ) -&gt; _Loaded:
+        run = self.store.get(run_id, owner)
+        allowed_stages = {Stage.VERIFYING}
+        if allow_terminal:
+            allowed_stages.update(
+                {Stage.VERIFIED, Stage.NOT_VERIFIED, Stage.INCONCLUSIVE}
+            )
+        if (
+            run.current_stage not in allowed_stages
+            or run.cancellation_requested
+            or run.source_manifest_ref is None
+            or run.reproduction_test_ref is None
+            or not run.patch_attempt_refs
+            or run.baseline_result_ref is None
+        ):
+            raise StoreError("GATE_RUN_NOT_READY")
+        with self.store._connection() as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            now_row = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            scope_row = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if now_row is None or not isinstance(now_row["now"], datetime):
+                raise StoreError("GATE_CLOCK_INVALID")
+            if scope_row is None:
+                raise StoreError("GATE_CONSENT_DENIED")
+            grant = RepositoryGrant.model_validate(scope_row["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed:
+                raise StoreError("GATE_CONSENT_DENIED")
+            if lease is not None:
+                active_lease = conn.execute(
+                    "SELECT 1 FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                    "AND token=%s AND status='leased' "
+                    "AND leased_until&gt;clock_timestamp()",
+                    (run_id, lease.worker_id, lease.token),
+                ).fetchone()
+                if active_lease is None:
+                    raise StoreError("LEASE_LOST")
+            reservation = conn.execute(
+                "SELECT payload,digest,from_version,to_version,"
+                "expires_at&gt;clock_timestamp() AS active "
+                "FROM replay_reservations WHERE run_id=%s",
+                (run_id,),
+            ).fetchone()
+            if reservation is None or not reservation["active"]:
+                raise StoreError("GATE_REPLAY_RESERVATION_MISSING")
+            from services.persistence.replay import _decode as decode_actions
+    
+            actions = decode_actions(reservation["payload"], reservation["digest"])
+            if (
+                actions.suite_plan is None
+                or actions.suite_execution_id is None
+                or int(str(reservation["to_version"])) &gt; run.version
+                or int(str(reservation["to_version"]))
+                &lt;= int(str(reservation["from_version"]))
+            ):
+                raise StoreError("GATE_SUITE_PHASE_MISSING")
+            baseline_row = conn.execute(
+                "SELECT a.payload,a.digest,i.action_digest,i.to_version,"
+                "i.reserved_seconds,s.payload AS receipt_payload,s.digest AS "
+                "receipt_digest,s.report_payload,b.payload AS preparation_payload,"
+                "b.digest AS preparation_digest,b.expires_at&gt;clock_timestamp() AS "
+                "preparation_active,x.capability_payload,x.capability_ref,x.plan_ref,"
+                "x.runner_id,x.configuration_ref,x.origin,"
+                "x.expires_at&gt;clock_timestamp() "
+                "AS submission_active FROM baseline_actions a JOIN baseline_receipts s "
+                "USING(execution_id) JOIN baseline_submissions x USING(execution_id) "
+                "JOIN baseline_preparations b USING(execution_id) "
+                "JOIN baseline_dispatch_intents i USING(execution_id) "
+                "WHERE a.execution_id=%s "
+                "AND a.run_id=%s AND a.expires_at&gt;clock_timestamp() "
+                "AND s.expires_at&gt;clock_timestamp()",
+                (actions.baseline_execution_id, run_id),
+            ).fetchone()
+            if baseline_row is None:
+&gt;               raise StoreError("GATE_BASELINE_EVIDENCE_MISSING")
+E               services.persistence.store.StoreError: GATE_BASELINE_EVIDENCE_MISSING
+
+services\orchestrator\production_verification.py:344: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x000001A09A193170&gt;
+
+    def test_loader_rejects_replay_operation_mismatch(store):
+        lease, owner, run, _, receipt_verifier = inputs(store, include_suite=True)
+        producer = _producer(store, receipt_verifier)
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            conn.execute(
+                "UPDATE replay_submission_results SET operation_id=%s "
+                "WHERE run_id=%s AND phase='CANDIDATE'",
+                (uuid4(), run.run_id),
+            )
+&gt;       with pytest.raises(StoreError, match="GATE_PHASE_BINDING_DENIED"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'GATE_PHASE_BINDING_DENIED'
+E         Actual message: 'GATE_BASELINE_EVIDENCE_MISSING'
+
+tests\integration\test_production_verification_loader.py:103: AssertionError</failure></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_uncertain_replay_submission" time="2.795"><failure message="psycopg.errors.NotNullViolation: null value in column &quot;operation_id&quot; of relation &quot;replay_submission_results&quot; violates not-null constraint&#10;DETAIL:  Failing row contains (baf77ef1-c83a-4e3e-ac76-1491b27203e5, CANDIDATE, null).">store = &lt;services.persistence.store.Store object at 0x000001A09A193170&gt;
+
+    def test_loader_rejects_uncertain_replay_submission(store):
+        lease, owner, run, _, receipt_verifier = inputs(store, include_suite=True)
+        producer = _producer(store, receipt_verifier)
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+&gt;           conn.execute(
+                "UPDATE replay_submission_results SET operation_id=NULL "
+                "WHERE run_id=%s AND phase='CANDIDATE'",
+                (run.run_id,),
+            )
+
+tests\integration\test_production_verification_loader.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1a09a32b0e0&gt;
+query = "UPDATE replay_submission_results SET operation_id=NULL WHERE run_id=%s AND phase='CANDIDATE'"
+params = (UUID('baf77ef1-c83a-4e3e-ac76-1491b27203e5'),)
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.NotNullViolation: null value in column "operation_id" of relation "replay_submission_results" violates not-null constraint
+E           DETAIL:  Failing row contains (baf77ef1-c83a-4e3e-ac76-1491b27203e5, CANDIDATE, null).
+
+.venv\Lib\site-packages\psycopg\connection.py:269: NotNullViolation</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[VERIFIED]" time="1.528" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[NOT_VERIFIED]" time="1.038" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[INCONCLUSIVE]" time="1.141" /><testcase classname="tests.integration.test_verification_journal" name="test_consent_revocation_is_serialized_with_final_gate_acceptance" time="0.856" /><testcase classname="tests.integration.test_verification_journal" name="test_revocation_committed_first_blocks_final_gate_acceptance" time="0.699" /><testcase classname="tests.integration.test_verification_journal" name="test_external_signer_is_wired_to_durable_acceptance" time="0.976" /><testcase classname="tests.integration.test_verification_journal" name="test_persisted_recomputed_digest_cannot_hide_invalid_gate_signature" time="0.919" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[owner-NOT_FOUND]" time="0.868" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[lease-LEASE_LOST]" time="1.206" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[version-STALE_VERSION]" time="0.989" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[cancel-EVIDENCE_STAGE_DENIED]" time="1.094" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[stage-EVIDENCE_STAGE_DENIED]" time="1.266" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[consent-EVIDENCE_SCOPE_DENIED]" time="0.832" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[patch-GATE_CONTEXT_DENIED]" time="0.879" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[image-GATE_CONTEXT_DENIED]" time="1.206" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[signature-GATE_SIGNATURE_OR_SCHEMA_INVALID]" time="0.988" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[unknown_key-GATE_KEY_UNKNOWN]" time="1.097" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[expiry-NOT_FOUND]" time="1.078" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[tamper-EVIDENCE_INTEGRITY]" time="0.795" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[expired_signature-GATE_FRESHNESS_DENIED]" time="0.961" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[test_transport-GATE_TEST_EVIDENCE_DENIED]" time="1.170" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_commit_failure_rolls_back[audit]" time="0.783" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_commit_failure_rolls_back[lease_expiry]" time="0.900" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[None]" time="0.663" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[auth]" time="0.637" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[owner]" time="0.685" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[expiry]" time="0.749" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[tamper]" time="0.809" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[missing]" time="0.812" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[disabled]" time="0.557" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[conflict]" time="0.857" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[expired_record]" time="0.905" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[tampered_record]" time="0.697" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[read_owner]" time="0.630" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[permission]" time="0.683" /></testsuite></testsuites>

@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6" time="19.262" timestamp="2026-10-28T11:40:32.640383+05:30" hostname="dhanu"><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_unowned_run_before_reading_phase_rows" time="3.057" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_requires_durable_baseline_preparation_and_assessor" time="2.676" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_test_transport_trust" time="2.747" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_stale_worker_fence" time="2.632" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_revoked_repository_consent" time="2.831" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run" time="3.465"><failure message="services.orchestrator.reproduction.ReproductionHandoffError: REPRODUCTION_STATE_DENIED">store = &lt;services.persistence.store.Store object at 0x00000218E57C7C50&gt;
+
+    def test_production_verification_finalizes_complete_four_phase_run(store):
+        """Positive acceptance; fixture records are synthetic and test-only."""
+        # Start at the existing source collection factory and persist through the
+        # production source, reproduction and baseline journals. No fixture code is
+        # executed; the signed JUnit is controlled synthetic data.
+        import hashlib
+        from datetime import UTC, datetime
+    
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from psycopg.types.json import Jsonb
+    
+        from packages.contracts.context import ContextBundle
+        from packages.contracts.execution import TestCommandRequest
+        from packages.contracts.repair import PatchProposal, ReproductionProposal
+        from packages.contracts.run import Stage
+        from packages.contracts.source import SourceFile, SourceManifest
+        from services.orchestrator.baseline_delivery import receive_baseline
+        from services.orchestrator.baseline_dispatch import dispatch_baseline
+        from services.orchestrator.produced_delivery import deliver_produced_replays
+        from services.orchestrator.replay_dispatch import dispatch_replay
+        from services.persistence.baseline import BaselineAction, BaselineJournal
+        from services.persistence.baseline_producer import BaselineProducerJournal
+        from services.persistence.materialization import MaterializationJournal
+        from services.persistence.operations import OperationJournal
+        from services.persistence.patch import PatchJournal
+        from services.persistence.patched_materialization import (
+            PatchedMaterializationIntent,
+            PatchedMaterializationJournal,
+        )
+        from services.persistence.producer import ProducerJournal
+        from services.persistence.replay import ReplayJournal
+        from services.persistence.reproduction import ReproductionJournal
+        from services.runner.baseline import FailureExpectation
+        from services.runner.candidate_workspace import prepare_candidate
+        from services.runner.commands import plan_pytest
+        from services.runner.materialization import MaterializationResult, prepare_upload
+        from services.runner.prepared import PreparedImageBinding
+        from services.runner.producer import ProducedReceipt
+        from services.runner.receipts import (
+            ExecutionReceipt,
+            ReceiptVerifier,
+            SignedReceipt,
+            SignedReplayReceipt,
+            canonical,
+            plan_ref,
+        )
+        from services.runner.workspace import WorkspaceMeasurement
+        from services.verifier.replay import ReplayActions
+        from tests.contract.test_sandbox_smoke import config
+        from tests.integration.test_postgres import collection_fixture
+        from tests.unit.test_baseline_inspection import XML
+        from tests.unit.test_runner_admission import fixture as capability_fixture
+    
+        owner, state, lease, _ = collection_fixture(store)
+        grant_row = psycopg.connect(
+            os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"], row_factory=dict_row
+        )
+        with grant_row as conn:
+            row = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s",
+                (state.repository_id,),
+            ).fetchone()
+            assert row is not None
+            grant_data = {**row["grant_json"], "approved_paths": ["src/", "tests/"]}
+            conn.execute(
+                "UPDATE repository_grants SET grant_json=%s WHERE id=%s",
+                (Jsonb(grant_data), state.repository_id),
+            )
+        from packages.contracts.repository import RepositoryGrant
+    
+        grant = RepositoryGrant.model_validate(grant_data)
+        src, test = (
+            b"def payment():\n    return True\n",
+            b"def test_payment():\n    assert True\n",
+        )
+        manifest = SourceManifest(
+            repository_id=state.repository_id,
+            source_commit=state.source_commit,
+            root_tree="b" * 40,
+            evidence_origin="REMOTE_SERVICE",
+            observed_at=datetime.now(UTC),
+            trace_id=uuid4(),
+            files=(
+                SourceFile(
+                    path="src/payments.py",
+                    blob_id=hashlib.sha1(
+                        f"blob {len(src)}\0".encode() + src, usedforsecurity=False
+                    ).hexdigest(),
+                    sha256=hashlib.sha256(src).hexdigest(),
+                    size_bytes=len(src),
+                ),
+                SourceFile(
+                    path="tests/test_payments.py",
+                    blob_id=hashlib.sha1(
+                        f"blob {len(test)}\0".encode() + test, usedforsecurity=False
+                    ).hexdigest(),
+                    sha256=hashlib.sha256(test).hexdigest(),
+                    size_bytes=len(test),
+                ),
+            ),
+        )
+        bundle = ContextBundle(
+            source_commit=state.source_commit,
+            commit_identity="GITHUB_HTTPS_METADATA",
+            evidence_origin="REMOTE_SERVICE",
+            sanitized_errors="synthetic checkout incident",
+        )
+        store.advance(lease, Stage.VALIDATING, expected_version=0)
+        store.advance(lease, Stage.QUEUED, expected_version=1)
+        store.advance(lease, Stage.COLLECTING, expected_version=2)
+        run = store.store_context(
+            lease, bundle, expected_version=3, source_manifest=manifest, queue_triage=True
+        )
+        lease = store.claim(uuid4(), triage_only=True, run_id=run.run_id)
+        assert lease is not None
+        reproduction = ReproductionProposal(
+            target_path="tests/test_duplicate_repro.py",
+            behavior="Duplicate payment is rejected",
+            failure_signature="RF_DUPLICATE_TRANSACTION",
+            test_source="def test_duplicate():\n    assert 'RF_DUPLICATE_TRANSACTION'\n",
+        )
+        run = ReproductionJournal(store).retain(
+            lease,
+            owner,
+            reproduction,
+            expected_version=4,
+            finish_job=True,
+            queue_baseline=True,
+        )
+        lease = store.claim(uuid4(), stages=(Stage.REPRODUCING,), run_id=run.run_id)
+        assert lease is not None
+        run = store.get(run.run_id, owner)
+        repro_artifact = ReproductionJournal(store).get(run.run_id, owner)
+        upload = prepare_upload(
+            config().image_uuid,
+            manifest,
+            {"src/payments.py": src, "tests/test_payments.py": test},
+            repro_artifact,
+        )
+        mat = MaterializationJournal(store, origin="REMOTE_SERVICE")
+        assert mat.claim(lease, owner, upload.plan, expected_version=run.version)
+        source_operation = uuid4()
+        mat.operation(lease, owner, upload.plan, source_operation)
+        source_measurement = WorkspaceMeasurement(
+            image_uuid=config().image_uuid,
+            tree_ref=upload.plan.workspace_ref,
+            files=3,
+            bytes_measured=len(src) + len(test) + len(reproduction.test_source),
+            evidence_origin="REMOTE_SERVICE",
+        )
+        source_result = MaterializationResult(
+            plan=upload.plan,
+            operation_id=source_operation,
+            result_image_uuid=config().image_uuid,
+            measurement=source_measurement,
+            observed_at=datetime.now(UTC),
+        )
+        mat.result(lease, owner, upload.plan, source_result)
+        run = store.get(run.run_id, owner)
+        _, profile, _, cap_sign, cap_verifier = capability_fixture("REMOTE_SERVICE")
+        request = TestCommandRequest(
+            run_id=run.run_id,
+            repository_id=run.repository_id,
+            source_commit=run.source_commit,
+            source_manifest_ref=run.source_manifest_ref,
+            reproduction_test_ref=run.reproduction_test_ref,
+            image_digest="sha256:" + "d" * 64,
+            phase="BASELINE",
+            reproduction_path=reproduction.target_path,
+            test_paths=(reproduction.target_path,),
+        )
+        plan = plan_pytest(request, run, grant, owner)
+        plan = plan.model_copy(
+            update={
+                "command_id": "PYTEST_FILES_MEASURED_V1",
+                "argv": (plan.argv[0], "-B", *plan.argv[1:]),
+            }
+        )
+        execution = uuid4()
+        action = BaselineAction(
+            execution_id=execution,
+            plan=plan,
+            source_tree_ref=upload.plan.workspace_ref,
+            expected=FailureExpectation(
+                test_name="test_duplicate", assertion_marker="RF_DUPLICATE_TRANSACTION"
+            ),
+        )
+        BaselineJournal(store).record_action(
+            lease, owner, action, expected_version=run.version
+        )
+        base_private = Ed25519PrivateKey.generate()
+        binding = PreparedImageBinding(
+            plan_ref=plan_ref(plan),
+            execution_id=execution,
+            tree_ref=upload.plan.workspace_ref,
+            image_uuid=config().image_uuid,
+            image_digest=plan.request.image_digest,
+            runner_id=profile.runner_id,
+            configuration_ref=profile.configuration_ref,
+        )
+        base_journal = BaselineProducerJournal(
+            store,
+            lease,
+            owner,
+            binding,
+            receipt_key_id="synthetic-collector",
+            receipt_public_key=base_private.public_key(),
+            origin="REMOTE_SERVICE",
+            expected_version=run.version + 1,
+        )
+    
+        class BaseBackend:
+            origin = "REMOTE_SERVICE"
+            runner_id = profile.runner_id
+            configuration_ref = profile.configuration_ref
+    
+            def submit(self, _plan, _execution, _tree):
+                base_journal.retain_preparation(source_measurement)
+                return base_operation
+    
+        base_operation = uuid4()
+        dispatch_baseline(
+            store,
+            lease,
+            owner,
+            execution,
+            cap_sign(),
+            cap_verifier,
+            BaseBackend(),
+            expected_version=run.version,
+            allow_live=True,
+        )
+        reserved = store.get(run.run_id, owner)
+        OperationJournal(store).record(
+            lease,
+            owner,
+            execution,
+            provider="NEBIUS_CONTREE",
+            phase="COMPUTE_TERMINAL",
+            expected_version=reserved.version,
+            operation_id=base_operation,
+        )
+        fail_xml = XML.replace(b"tests.test_regression", b"tests.test_duplicate_repro")
+        fail_payload = ExecutionReceipt(
+            execution_id=execution,
+            run_id=run.run_id,
+            plan_ref=plan_ref(plan),
+            source_tree_ref=source_measurement.tree_ref,
+            final_tree_ref=source_measurement.tree_ref,
+            junit_ref="sha256:" + hashlib.sha256(fail_xml).hexdigest(),
+            origin="REMOTE_SERVICE",
+            observed_at=datetime.now(UTC),
+            exit_code=1,
+            terminal=True,
+            timed_out=False,
+        )
+        fail_unsigned = SignedReceipt(
+            key_id="synthetic-collector", payload=fail_payload, signature="0" * 128
+        )
+        fail_signed = fail_unsigned.model_copy(
+            update={
+                "signature": base_private.sign(
+                    canonical(fail_unsigned, unsigned=True)
+                ).hex()
+            }
+        )
+        base_journal.retain_receipt(
+            ProducedReceipt(
+                operation_id=base_operation,
+                source=source_measurement,
+                final=source_measurement.model_copy(update={"image_uuid": uuid4()}),
+                signed=fail_signed,
+                junit=fail_xml,
+            )
+        )
+        receipt_verifier = ReceiptVerifier(
+            {"synthetic-collector": base_private.public_key()}, origin="REMOTE_SERVICE"
+        )
+        run = receive_baseline(
+            store, lease, owner, execution, fail_signed, fail_xml, receipt_verifier
+        )
+        assert run.current_stage == Stage.PATCHING
+        patch_diff = (
+            "diff --git a/src/payments.py b/src/payments.py\n"
+            "--- a/src/payments.py\n+++ b/src/payments.py\n"
+            "@@ -1,2 +1,2 @@\n def payment():\n-    return True\n+    return False\n"
+        )
+        proposal = PatchProposal(
+            unified_diff=patch_diff,
+            files_changed=("src/payments.py",),
+            justification="synthetic duplicate-payment regression repair",
+            expected_test_delta="regression passes",
+            risk_notes="synthetic fixture only",
+        )
+        _, patch_version = PatchJournal(store).reserve(
+            lease, owner, expected_version=run.version
+        )
+        run = PatchJournal(store).retain(
+            lease,
+            owner,
+            proposal,
+            expected_version=patch_version,
+            queue_verification=True,
+        )
+        lease = store.claim(uuid4(), stages=(Stage.VERIFYING,), run_id=run.run_id)
+        assert lease is not None
+        run = store.get(run.run_id, owner)
+&gt;       retained_reproduction = ReproductionJournal(store).get(run.run_id, owner)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_production_verification_loader.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\persistence\reproduction.py:226: in get
+    return load_reproduction(
+services\orchestrator\reproduction.py:89: in load_reproduction
+    rebound = bind_reproduction(artifact.proposal, run, grant, caller)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+proposal = ReproductionProposal(target_path='tests/test_duplicate_repro.py', behavior='Duplicate payment is rejected', failure_signature='RF_DUPLICATE_TRANSACTION')
+run = RunState(schema_version='1.0', run_id=UUID('31264186-afde-48fb-910b-9a1124953244'), incident_id=UUID('df55e7a6-7e53-4d..., research_searches=2, patch_attempts=2, execution_seconds=825, estimated_spend_microusd=2000000), failure_reason=None)
+grant = RepositoryGrant(repository_id=UUID('97ab1baa-f8bb-4121-876a-48f099b82dbc'), owner_id=UUID('bb5b6865-4ade-480d-a6a5-1c1...d_paths=('src/', 'tests/'), consent=True, private=False, private_access_approved=False, policy_version='repository-v1')
+caller = UUID('bb5b6865-4ade-480d-a6a5-1c1b9737886e')
+
+    def bind_reproduction(
+        proposal: ReproductionProposal,
+        run: RunState,
+        grant: RepositoryGrant,
+        caller: UUID,
+    ) -&gt; ReproductionArtifact:
+        """Validate a candidate before retention; never mutate the checkpoint."""
+        proposal = ReproductionProposal.model_validate(proposal.model_dump())
+        run = RunState.model_validate(run.model_dump())
+        grant = RepositoryGrant.model_validate(grant.model_dump())
+        if not admit(grant, caller, run.repository_id, run.source_commit).allowed:
+            raise ReproductionHandoffError("REPRODUCTION_SCOPE_DENIED")
+        if (
+            run.current_stage not in {Stage.TRIAGING, Stage.REPRODUCING}
+            or run.cancellation_requested
+            or not run.context_refs
+            or run.source_manifest_ref is None
+        ):
+&gt;           raise ReproductionHandoffError("REPRODUCTION_STATE_DENIED")
+E           services.orchestrator.reproduction.ReproductionHandoffError: REPRODUCTION_STATE_DENIED
+
+services\orchestrator\reproduction.py:59: ReproductionHandoffError</failure></testcase></testsuite></testsuites>

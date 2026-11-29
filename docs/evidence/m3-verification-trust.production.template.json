@@ -1,0 +1,121 @@
+{
+  "schema_version": "replayforge-verification-trust-v1",
+  "gate_signer": {
+    "key_id": "REPLACE_WITH_OPERATOR_GATE_SIGNER_KEY_ID",
+    "algorithm": "Ed25519",
+    "public_key_pem": "REPLACE_WITH_GATE_SIGNER_PUBLIC_PEM",
+    "not_before": "REPLACE_WITH_UTC_START",
+    "not_after": "REPLACE_WITH_UTC_EXPIRY"
+  },
+  "gate_keys": [
+    {
+      "key_id": "REPLACE_WITH_OPERATOR_GATE_SIGNER_KEY_ID",
+      "algorithm": "Ed25519",
+      "public_key_pem": "REPLACE_WITH_GATE_SIGNER_PUBLIC_PEM",
+      "not_before": "REPLACE_WITH_UTC_START",
+      "not_after": "REPLACE_WITH_UTC_EXPIRY"
+    }
+  ],
+  "phases": {
+    "BASELINE": {
+      "image_uuid": "REPLACE_AFTER_IMAGE_QUALIFICATION",
+      "image_digest": "REPLACE_AFTER_IMAGE_QUALIFICATION",
+      "configuration_ref": "REPLACE_AFTER_RUNTIME_QUALIFICATION",
+      "runner_id": "REPLACE_AFTER_RUNNER_PROVISIONING",
+      "backend": "NEBIUS_CONTREE",
+      "receipt_keys": [
+        {
+          "key_id": "REPLACE_WITH_INDEPENDENT_BASELINE_COLLECTOR_KEY_ID",
+          "algorithm": "Ed25519",
+          "public_key_pem": "REPLACE_WITH_BASELINE_COLLECTOR_PUBLIC_PEM",
+          "not_before": "REPLACE_WITH_UTC_START",
+          "not_after": "REPLACE_WITH_UTC_EXPIRY"
+        }
+      ],
+      "assessor_keys": [
+        {
+          "key_id": "REPLACE_WITH_INDEPENDENT_BASELINE_ASSESSOR_KEY_ID",
+          "algorithm": "Ed25519",
+          "public_key_pem": "REPLACE_WITH_BASELINE_ASSESSOR_PUBLIC_PEM",
+          "not_before": "REPLACE_WITH_UTC_START",
+          "not_after": "REPLACE_WITH_UTC_EXPIRY"
+        }
+      ]
+    },
+    "CANDIDATE": {
+      "image_uuid": "REPLACE_AFTER_IMAGE_QUALIFICATION",
+      "image_digest": "REPLACE_AFTER_IMAGE_QUALIFICATION",
+      "configuration_ref": "REPLACE_AFTER_RUNTIME_QUALIFICATION",
+      "runner_id": "REPLACE_AFTER_RUNNER_PROVISIONING",
+      "backend": "NEBIUS_CONTREE",
+      "receipt_keys": [
+        {
+          "key_id": "REPLACE_WITH_INDEPENDENT_CANDIDATE_COLLECTOR_KEY_ID",
+          "algorithm": "Ed25519",
+          "public_key_pem": "REPLACE_WITH_CANDIDATE_COLLECTOR_PUBLIC_PEM",
+          "not_before": "REPLACE_WITH_UTC_START",
+          "not_after": "REPLACE_WITH_UTC_EXPIRY"
+        }
+      ],
+      "assessor_keys": [
+        {
+          "key_id": "REPLACE_WITH_INDEPENDENT_CANDIDATE_ASSESSOR_KEY_ID",
+          "algorithm": "Ed25519",
+          "public_key_pem": "REPLACE_WITH_CANDIDATE_ASSESSOR_PUBLIC_PEM",
+          "not_before": "REPLACE_WITH_UTC_START",
+          "not_after": "REPLACE_WITH_UTC_EXPIRY"
+        }
+      ]
+    },
+    "EXISTING_SUITE": {
+      "image_uuid": "REPLACE_AFTER_IMAGE_QUALIFICATION",
+      "image_digest": "REPLACE_AFTER_IMAGE_QUALIFICATION",
+      "configuration_ref": "REPLACE_AFTER_RUNTIME_QUALIFICATION",
+      "runner_id": "REPLACE_AFTER_RUNNER_PROVISIONING",
+      "backend": "NEBIUS_CONTREE",
+      "receipt_keys": [
+        {
+          "key_id": "REPLACE_WITH_INDEPENDENT_SUITE_COLLECTOR_KEY_ID",
+          "algorithm": "Ed25519",
+          "public_key_pem": "REPLACE_WITH_SUITE_COLLECTOR_PUBLIC_PEM",
+          "not_before": "REPLACE_WITH_UTC_START",
+          "not_after": "REPLACE_WITH_UTC_EXPIRY"
+        }
+      ],
+      "assessor_keys": [
+        {
+          "key_id": "REPLACE_WITH_INDEPENDENT_SUITE_ASSESSOR_KEY_ID",
+          "algorithm": "Ed25519",
+          "public_key_pem": "REPLACE_WITH_SUITE_ASSESSOR_PUBLIC_PEM",
+          "not_before": "REPLACE_WITH_UTC_START",
+          "not_after": "REPLACE_WITH_UTC_EXPIRY"
+        }
+      ]
+    },
+    "CLEAN_REPLAY": {
+      "image_uuid": "REPLACE_AFTER_IMAGE_QUALIFICATION",
+      "image_digest": "REPLACE_AFTER_IMAGE_QUALIFICATION",
+      "configuration_ref": "REPLACE_AFTER_RUNTIME_QUALIFICATION",
+      "runner_id": "REPLACE_AFTER_RUNNER_PROVISIONING",
+      "backend": "NEBIUS_CONTREE",
+      "receipt_keys": [
+        {
+          "key_id": "REPLACE_WITH_INDEPENDENT_CLEAN_COLLECTOR_KEY_ID",
+          "algorithm": "Ed25519",
+          "public_key_pem": "REPLACE_WITH_CLEAN_COLLECTOR_PUBLIC_PEM",
+          "not_before": "REPLACE_WITH_UTC_START",
+          "not_after": "REPLACE_WITH_UTC_EXPIRY"
+        }
+      ],
+      "assessor_keys": [
+        {
+          "key_id": "REPLACE_WITH_INDEPENDENT_CLEAN_ASSESSOR_KEY_ID",
+          "algorithm": "Ed25519",
+          "public_key_pem": "REPLACE_WITH_CLEAN_ASSESSOR_PUBLIC_PEM",
+          "not_before": "REPLACE_WITH_UTC_START",
+          "not_after": "REPLACE_WITH_UTC_EXPIRY"
+        }
+      ]
+    }
+  }
+}

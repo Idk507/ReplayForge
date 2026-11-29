@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "observed_at": "2026-10-27T17:31:35Z",
+  "status": "PASS_LOCAL_PREFLIGHT",
+  "network_calls": false,
+  "repository_code_executed": false,
+  "base_image_uuid": "4fa16c8f-62a9-35a4-a4ea-07b7e8cd44ae",
+  "journal_source_digest": "5afa068f938625fde9e38cdb32747b79c105986bf4866e8828886d106adf2126",
+  "journal_source_reference": "nebius-preparation://4fa16c8f-62a9-35a4-a4ea-07b7e8cd44ae/5afa068f938625fde9e38cdb32747b79c105986bf4866e8828886d106adf2126",
+  "request_sha256": "15a1b4350b2a18cf64c2e274dc692bcdf594ddeb801e0552bd8a0b92744d414f",
+  "wheels": [
+    {
+      "filename": "iniconfig-2.3.1-py3-none-any.whl",
+      "sha256": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7",
+      "size_bytes": 7552,
+      "verified": true
+    },
+    {
+      "filename": "packaging-26.3-py3-none-any.whl",
+      "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c",
+      "size_bytes": 129956,
+      "verified": true
+    },
+    {
+      "filename": "pluggy-1.6.0-py3-none-any.whl",
+      "sha256": "e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746",
+      "size_bytes": 20538,
+      "verified": true
+    },
+    {
+      "filename": "pygments-2.21.0-py3-none-any.whl",
+      "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+      "size_bytes": 1250147,
+      "verified": true
+    },
+    {
+      "filename": "pytest-9.0.3-py3-none-any.whl",
+      "sha256": "2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9",
+      "size_bytes": 375249,
+      "verified": true
+    }
+  ],
+  "spawn_serialization": {
+    "networking_enabled": false,
+    "guest_env_empty": true,
+    "preserve_env": false,
+    "shell": false,
+    "disposable": false,
+    "uid": 0,
+    "gid": 0,
+    "timeout_seconds": 300,
+    "output_cap_bytes": 4096,
+    "max_layer_bytes": 67108864,
+    "file_count": 5,
+    "installer_sha256": "f7bf1c7eb942ba319332e4824c93754319c3bfdf72cf534fe6e56541d28ad9eb"
+  },
+  "windows_local_pip_target_check": {
+    "interpreter": "3.12.12",
+    "method": "exact INSTALL_PROGRAM in temporary venv; fixed Linux wheelhouse path mapped to a temporary local wheelhouse; target is that venv sysconfig purelib",
+    "offline_install_marker": "OFFLINE_INSTALL_OK",
+    "pytest_import_version": "9.0.3",
+    "isolated_pytest_cli": "pytest 9.0.3",
+    "fixed_assertion": "FIXED_ASSERTION_OK",
+    "result": "PASS"
+  },
+  "limitations": [
+    "The local check validates pip --target and -I behavior in a Windows temporary venv, not in the Nebius image.",
+    "The provider installation path /tmp/replayforge-wheelhouse was mapped only for this offline Windows check.",
+    "This is not runtime qualification, an execution receipt, or checkout test evidence."
+  ]
+}

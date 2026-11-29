@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "observed_at_utc": "2026-10-27T05:48:27.917836+00:00",
+  "status": "DOCUMENTATION_VALIDATED",
+  "files": [
+    {
+      "path": "docs/m3-m4-model-routing.md",
+      "sha256": "3bee8336a2c459fbecac8da517a6ac6c4b95db04f39a69db75a1eccb12ec0d05",
+      "bytes": 18013
+    },
+    {
+      "path": "docs/m3-m4-active-handoff.md",
+      "sha256": "cd8b1ec7d86b960d5a8417192cc57623db532ddc4bc16f2aa3824c7a2e61a821",
+      "bytes": 5624
+    },
+    {
+      "path": "docs/m3-m4-terra-completion-plan.md",
+      "sha256": "1a2e3b21f5a45141092273e0a4ce61a7611f75eccb495c46c6affc1647bd6006",
+      "bytes": 50072
+    },
+    {
+      "path": "docs/m3-luna-recovery-plan.md",
+      "sha256": "ab73cf998d6b6f558e50ed3977157d5d98c655c3ea003cde204e60b8f722553d",
+      "bytes": 19478
+    },
+    {
+      "path": "docs/m3-baseline-runtime-research-draft.md",
+      "sha256": "df2a99dc963ccbf1df6015d3502636bcab03431c4ff2586ba5c17da97cf2b01d",
+      "bytes": 5310
+    },
+    {
+      "path": "README.md",
+      "sha256": "47896eb70b3e9ae75ffa53ffd840f9a8ec2eec80846f3907e37d31093da19b71",
+      "bytes": 10025
+    },
+    {
+      "path": "todo.md",
+      "sha256": "e77ac5222e2d2bd50e538ea2e81ece91a56d2e4a961f8cef55e1a4db0bae651f",
+      "bytes": 71778
+    }
+  ],
+  "local_links_checked": 71,
+  "missing_local_links": [],
+  "sequential_packets": [
+    "T1",
+    "L1",
+    "T2",
+    "L2",
+    "T3",
+    "L3",
+    "T4",
+    "L4",
+    "T5"
+  ],
+  "current_next_model": "GPT-6.1 Terra",
+  "current_next_packet": "T1",
+  "luna_ready": false,
+  "copyable_prompts": 3,
+  "runtime_sources_unchanged_from_previous_snapshot": 14,
+  "runtime_sources_changed": [],
+  "product_tests_repeated": false,
+  "m3_complete": false,
+  "m4_complete": false,
+  "official_model_sources": [
+    "https://developers.openai.com/api/docs/guides/model-selection",
+    "https://learn.chatgpt.com/docs/models",
+    "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+    "https://developers.openai.com/api/docs/models/gpt-6-luna"
+  ]
+}

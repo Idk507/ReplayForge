@@ -1,0 +1,9 @@
+{
+  "observed_at": "2026-10-26T16:16:26.268349+00:00",
+  "scope": "LOCAL_ADDITIVE_SCHEMA_ONLY",
+  "provider_calls": 0,
+  "before": "0027",
+  "after": "0031",
+  "journal_ready": true,
+  "status": "READY"
+}

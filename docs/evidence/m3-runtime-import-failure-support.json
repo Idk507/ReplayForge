@@ -1,0 +1,22 @@
+{
+  "observed_at": "2026-10-26T16:17:29.569995+00:00",
+  "operation_id": "01a17900-0b82-7006-9584-77d718afd5fa",
+  "provider_status": "FAILED",
+  "http_status": 200,
+  "provider_registry_http_statuses": [
+    "404"
+  ],
+  "public_pull_target": "registry-1.docker.io/library/python@sha256:57d96f71de145a98e7ceca18ee4ade77bba4103a33a72dfaea026b23625c6bf0",
+  "error_sha256": "9ce7da382e784e5b4f102377a7a704520f64741829d2d39ee7f7920b0c259f0c",
+  "error_class": "RuntimeError",
+  "result_image": null,
+  "provider_billing_returned": false,
+  "live_repository_tests": 0,
+  "journal_recovered": {
+    "state": "TERMINAL",
+    "operation_id": "01a17900-0b82-7006-9584-77d718afd5fa",
+    "result_status": "FAILED",
+    "event_count": 3,
+    "request_sha256": "55e73c24b627976bf85ed0f5982a38f80ebfc6ee34b0126bdffe33a600958884"
+  }
+}

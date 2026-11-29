@@ -1,0 +1,70 @@
+{
+  "observed_at_utc": "2026-10-28T01:20:41.138640+00:00",
+  "next_build": {
+    "command": "npm run build",
+    "exit_code": 0,
+    "result": "PASS"
+  },
+  "web_lint": {
+    "command": "npm run lint",
+    "exit_code": 0,
+    "result": "PASS"
+  },
+  "web_typecheck": {
+    "command": "npm run typecheck",
+    "exit_code": 0,
+    "result": "PASS"
+  },
+  "playwright": {
+    "command": "npm test -- --config playwright.auth.config.ts",
+    "exit_code": 0,
+    "counts": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "result": "PASS",
+    "origin": "synthetic browser/provider interceptions; not live GitHub authentication or external writes"
+  },
+  "loopback": {
+    "workbench": {
+      "url": "http://127.0.0.1:3000/",
+      "status": 200,
+      "response_bytes": 6184,
+      "session_screen_marker": true
+    },
+    "api_health": {
+      "url": "http://127.0.0.1:8000/health/live",
+      "status": 200,
+      "response_bytes": 44,
+      "health_payload": {
+        "status": "live",
+        "mode": "LOCAL_DEVELOPMENT"
+      }
+    }
+  },
+  "artifacts": {
+    "m3-workbench-auth-fresh-20261028.xml": {
+      "bytes": 1189,
+      "sha256": "b9ef804ed52a691663a6a15fbd81fe4a5c2b0a69e991e080852384e5872ed39b"
+    },
+    "m3-workbench-login-desktop-20261028.png": {
+      "bytes": 20484,
+      "sha256": "cc44aec97129cb5418f0a26229690c50c0ebebbf8577c88736d580e613695d43"
+    },
+    "m3-workbench-connected-mobile-20261028.png": {
+      "bytes": 66998,
+      "sha256": "1d6c556c52b063583c10433129cc2eac7e03c0d6a111a63a4aa9b015c7c6f2bd"
+    },
+    "m3-workbench-review-mobile-20261028.png": {
+      "bytes": 68249,
+      "sha256": "623f959ae458a78f9559d2282ab1198520f68bcf9facb3867ed698e3cce55287"
+    }
+  },
+  "limitations": [
+    "No live OAuth/session login was performed.",
+    "No real GitHub repository write or pull request was made.",
+    "Browser fixtures are synthetic and do not establish trusted seven-gate evidence."
+  ]
+}

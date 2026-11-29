@@ -1,0 +1,185 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-10-27T05:37:45.301258+00:00",
+  "document_date_ist": "2026-10-27",
+  "base_commit": "977197bdef3f896a5f53295e8fc6b9a09db97cf5",
+  "worktree_dirty": true,
+  "implementation_status": "UNCOMMITTED_LOCAL_IMPLEMENTATION_WITH_SYNTHETIC_ACCEPTANCE",
+  "m3_complete": false,
+  "m4_complete": false,
+  "public_deployment_accepted": false,
+  "application_schema_note": "Last observed 0031; migration0032 has only disposable-DB acceptance. Recheck live state.",
+  "sources": [
+    {
+      "path": "docs/m3-m4-terra-completion-plan.md",
+      "sha256": "d0ed60f64ad53cd5464fd971d0b8dcfa5729bf2d7e907d6cde0492e6c2d33bbe",
+      "bytes": 50221
+    },
+    {
+      "path": "milestones.md",
+      "sha256": "a907ea552e598426e7c46b38183e13f1f175e9038e20cfdc0a8ba9a8d58f00bd",
+      "bytes": 9513
+    },
+    {
+      "path": "todo.md",
+      "sha256": "00a1c2999d5f93b47676cb08f2ed5005e31baa41b4847478fd9e532a8d00bb09",
+      "bytes": 71378
+    },
+    {
+      "path": "services/persistence/baseline_producer.py",
+      "sha256": "29e8ff2959695f5ee77ba5e432b4affb9c11f29691af1b15640f5e3e4adf4649",
+      "bytes": 14418
+    },
+    {
+      "path": "services/runner/confined_baseline_provider.py",
+      "sha256": "5b9aed6a2a80542cc4abacd5312877d11f48e1ecc46cc023e370d44a6236d8d9",
+      "bytes": 6226
+    },
+    {
+      "path": "services/orchestrator/confined_baseline.py",
+      "sha256": "fbc7901e2ef06ca82037996416e5b86986fa0862e62d7465361576907c03904f",
+      "bytes": 4298
+    },
+    {
+      "path": "services/orchestrator/produced_baseline_delivery.py",
+      "sha256": "e3defd8a526235f3269deed2ad3a7ac34702ec4a8c91e9547f6b62544be43746",
+      "bytes": 2431
+    },
+    {
+      "path": "services/verifier/authenticated.py",
+      "sha256": "2b14c41c28948794e4c753e26346179b48f9e1b49a71aebe30325adb6a46b223",
+      "bytes": 7066
+    },
+    {
+      "path": "services/verifier/gates.py",
+      "sha256": "5aa548971441f67fbd74ccca39a0ff515922f859efaf05f5704d5cda1391bb9a",
+      "bytes": 3886
+    },
+    {
+      "path": "services/persistence/verification.py",
+      "sha256": "5df3c2ef91573a6feb372881169a7e9b7d98774853419b0b7aa051c305ff6db1",
+      "bytes": 7157
+    },
+    {
+      "path": "services/auth/approval.py",
+      "sha256": "e7de0bda1d4fb0dcb84bd7582c8b800beede176f39700de04aa9cd98e52037a3",
+      "bytes": 4127
+    },
+    {
+      "path": "services/auth/installation.py",
+      "sha256": "6542f6bafd1432aa91e85fe8233c0ec18c304839a28d54ec6dfb0b99c4c1d5f8",
+      "bytes": 7865
+    },
+    {
+      "path": "services/auth/publication.py",
+      "sha256": "9277bafb7eb90ae4c01afeaf6657f947fa1be5ff76c967a6dcf31ecaace2fe3e",
+      "bytes": 4583
+    },
+    {
+      "path": "services/publication/patch.py",
+      "sha256": "6f5a79e56226e71a0973355c9d3c0006f85ce354d81e1ee2a724157b4cd5d20e",
+      "bytes": 4163
+    },
+    {
+      "path": "services/auth/local.py",
+      "sha256": "65a27ce8966829f0635aa16a953143a93c4bbe4fcb7278bf60bda9047f49c5bf",
+      "bytes": 9458
+    },
+    {
+      "path": "apps/web/lib/session-bridge.ts",
+      "sha256": "f812409e95541eb793e9984e7bf1419f3fb4bf6e424baaa6d811936b4f94eb63",
+      "bytes": 5366
+    },
+    {
+      "path": "migrations/versions/0032_baseline_producer.py",
+      "sha256": "00eaa4b05b786d22840006dd5b4cc7b0fb16a13ee8dd9b1c4fecaba1bbba09d1",
+      "bytes": 2075
+    }
+  ],
+  "evidence": [
+    {
+      "path": "docs/evidence/m3-baseline-producer-final.xml",
+      "sha256": "2ba6fdec2d662c38bf4ab86e3829be5c1024d2b2b7e0d4750000a0f33ec4d989",
+      "bytes": 6487,
+      "junit": {
+        "tests": 43,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "docs/evidence/m3-baseline-producer-fenced.xml",
+      "sha256": "58ce93cbb08f54999a94a6abe2cd7a06fbe6d0aec78b0a623e94a442c1ee706a",
+      "bytes": 4014,
+      "junit": {
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "docs/evidence/m3-confined-baseline-worker-red.xml",
+      "sha256": "669d27131812342eeb54be76124be5cbca80d8c0febc77c2ad7be6982872f522",
+      "bytes": 3108,
+      "junit": {
+        "tests": 4,
+        "failures": 4,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "docs/evidence/m3-confined-baseline-worker.xml",
+      "sha256": "201e8e731510aeb203e10147765c3c001ec20bafabec8500871b1fb5772cfa17",
+      "bytes": 853,
+      "junit": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "path": "docs/evidence/m3-runtime-import-failure-support.json",
+      "sha256": "81b02fb79fbc7bff0c1f4b002187a50db7b8beee35cdd480babef702e345b22d",
+      "bytes": 846
+    },
+    {
+      "path": "docs/evidence/m3-live-source-acquisition.json",
+      "sha256": "046ec17dc27504178539b3152d4107f9d89ef0db7d2ca7c6a0b4da9395f726c5",
+      "bytes": 2396
+    },
+    {
+      "path": "docs/evidence/m3-live-research.json",
+      "sha256": "0272b42fec7ac4d270e256ae0fc6d5c56f2e5efd67ea7563e7f3766594202d0a",
+      "bytes": 3491
+    },
+    {
+      "path": "docs/evidence/m2-final-exit.json",
+      "sha256": "af63ca0de1c95fb22caef6b7f1b448e86204ac9e2e37aa52f103feaeb31fb4f2",
+      "bytes": 2242
+    },
+    {
+      "path": "docs/evidence/session-publication-checks.json",
+      "sha256": "970a64889d2edf9e1e1239bd313281562c23d6ba0cf0e45e34cf330eee9dd11c",
+      "bytes": 1737
+    }
+  ],
+  "remaining_critical_gaps": [
+    "Qualified runtime provenance and capability/collector/gate trust deployment",
+    "Baseline driver/reproduction binding and production-shaped delivery acceptance",
+    "Full source/materialization/baseline/patch/candidate/clean worker composition",
+    "Deterministic production seven-gate producer and per-phase configuration-set contract",
+    "Real persisted repair and private workbench acceptance",
+    "Exact authenticated human approval, actual restricted-token PR and idempotent discovery",
+    "Hidden evaluation and HTTPS production BFF/auth/deployment acceptance"
+  ],
+  "live_activity_this_documentation_task": {
+    "inference_calls": 0,
+    "sandbox_calls": 0,
+    "github_writes": 0,
+    "web_research": true
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "status": "FAILED",
+  "observed_at": "2026-10-26T16:16:51.377001Z",
+  "project_id": "aiproject-e00bzf586kz2r694kr",
+  "source_digest": "57d96f71de145a98e7ceca18ee4ade77bba4103a33a72dfaea026b23625c6bf0",
+  "request_sha256": "55e73c24b627976bf85ed0f5982a38f80ebfc6ee34b0126bdffe33a600958884",
+  "operation_id": "01a17900-0b82-7006-9584-77d718afd5fa",
+  "image_uuid": null,
+  "diagnostic": null,
+  "error_code": null
+}

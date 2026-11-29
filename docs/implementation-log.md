@@ -3456,3 +3456,561 @@ diff checks; decompressed bytes verified identical. No application change.
 - Fixed clean replay materialization to package the pristine pinned source plus unchanged reproduction test, independently from the patched candidate archive.
 - Evidence: `uv run pytest tests/unit/test_candidate_workspace.py -q` (10 passed); `uv run pytest tests/unit -q` (812 passed); `uv run pytest tests/contract -q` (227 passed, one upstream deprecation warning); disposable PostgreSQL focused collection/materialization run (14 passed, exit 0, `docs/evidence/authorized-source-materialization-focused.xml`); Ruff, format and Mypy passed.
 - This is synthetic/local transport evidence. No real repository download, Nebius replay, trusted signed receipt, seven-gate verdict or complete M3 journey was produced. Pinned image import remains blocked by retained HTTP 404; see `docs/authorized-materialization.md` and `docs/confined-runner.md`.
+
+
+## 2026-10-26 - Live authorized source acquisition and workbench evidence
+
+- Authenticated in the local GitHub-session web flow, selected the previously user-authorized `Idk507/maf_ds_agent`, confirmed bounded test consent, and pinned commit `08d828835fcb0cada16aca45c721ad0075e0c70e`.
+- Created source-read acceptance run `3bbf4636-2b8e-42ab-a645-2a3ef0cfd5a0`. Incident explicitly requested metadata/source-read validation only and explicitly denied executing code.
+- Ran one worker tick: `uv run --no-env-file python -m scripts.launch_authenticated_worker --run --env-file .env.worker --max-ticks 1`; exit0, output `PROCESSED`, stage `TRIAGING`. Worker credentials were isolated to the four `.env.worker` entries; no inference flag/model credentials or sandbox dispatch were used.
+- A read-only database check verified the stored source-manifest payload digest, matching repository and commit binding, and exact `pyproject.toml` Git blob/SHA256/length. No raw source bytes were written to this evidence record. Evidence: `docs/evidence/m3-live-source-acquisition.json`.
+- Workbench source metadata display added behind the owner-scoped source-manifest API, with strict schema and local/session BFF path allowlists; it displays no code bytes and labels raw Git commit signatures unverified. `npm run build` exit0; `npm test -- --grep 'source-manifest|source acquisition'` 2 passed; `npm test -- --config=playwright.auth.config.ts --grep 'session bridge forwards'` 1 passed.
+- Initial UI test against the old `.next` build failed to find the new UI; rebuilding fixed the test setup. A later first assertion targeted a hash token without its visible label; assertion was corrected and the same targeted suite passed. Preserve these diagnostic attempts; do not count them as acceptance failures in final result.
+- No repository tests ran in Nebius; no baseline, patch, candidate, clean replay, trusted signed receipt or seven-gate verdict exists. No GitHub write or Nebius execution occurred. This completes the live source-acquisition subtask only; M3 remains open at runtime provenance/qualification and trusted collector/receipt integration.
+
+## 2026-10-26 - OCI index import discovery (M3 remains blocked)
+
+- One bounded `contree-sdk` `images.import_from` call used the previously recorded Docker Python 3.12 multi-platform index digest `sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c` with a 120-second limit. It returned `ApiStatusCodeError`; the SDK did not expose an operation UUID, and the probe recorded only the exception class (not an HTTP status). This is an unresolved provider result, not a successful import or a proven registry-level rejection. No import retry was made.
+- A bounded read-only Nebius image inventory query for the attempt interval exited 0 and returned no images. The two initial local inventory wrappers failed to retain a result because of async-client invocation/close mistakes; they made no writes. The corrected GET result is `docs/evidence/pinned-image-import-index-discovery-v2.json`.
+- Attempt/observation evidence: `docs/evidence/pinned-image-import-index-attempt.jsonl` and `docs/evidence/pinned-image-import-index-observation.json`. Billing was not returned. No sandbox workload, inference call, GitHub write, or PR occurred.
+- Runtime remains unqualified: no independently provisioned capability assessor key/profile is available, the imported image cannot be bound to the pinned OCI digest, and no trusted collector receipt exists. Baseline/candidate/clean execution and actual seven gates remain absent; M3 stays open. Do not retry this import or infer a pass from source-acquisition evidence.
+- Earlier same-turn UI acceptance: `npm run build` exit0; `npm test -- --grep 'source-manifest|source acquisition'` 2 passed; `npm test -- --config=playwright.auth.config.ts` 6 passed; `npm run lint` exit0. These are local UI checks only.
+UI/path-boundary recheck after source-manifest changes: `npm run lint` exit0 and
+`npm run typecheck` exit0. Targeted Playwright run on an isolated port (`3001`)
+passed 2/2 source-manifest tests in 6.4s; it proves closed BFF path handling and
+metadata-only rendering with all seven gates still missing. The first default
+port run did not start because the user's existing local app held port3000; the
+test was rerun on3001 without stopping that app. `git diff --check` exit0.
+Production build had already passed in the preceding UI validation. These remain
+local UI checks, not live M3 execution evidence.
+
+## 2026-10-26 - GPT-6 Luna M3 recovery guidance
+
+Reviewed retained import errors, current admission/producer/workspace code and official Nebius/OpenAI documentation. Added docs/m3-luna-recovery-plan.md with six bounded tasks and a copyable initial Luna prompt. Found a concrete semantic defect: CLEAN_REPLAY selects the unpatched clean_upload, and no later runner stage reapplies the retained patch. Existing unit tests assert that wrong behavior. Added an open urgent tracker item superseding the earlier claim that this selection was a correction. No application code was changed or fixed by this documentation review; no M3 acceptance is claimed. No credentialed provider call or repository execution occurred. Documentation whitespace checked with git diff --check; no application tests rerun for this guidance-only change.
+
+## 2026-10-26 - CLEAN_REPLAY source correction (Task 1)
+
+Working tree based on HEAD 977197b; preserved existing unrelated changes. RED: `uv run pytest tests/unit/test_candidate_workspace.py -q` failed 2 tests / passed 8. The tests showed CLEAN_REPLAY selected original `x=1` while the candidate contained patched `x=2`, and workspace hashes differed. Fixed `CandidateWorkspace`/`workspace_for_phase` so baseline still uses original source while candidate and clean each independently rebuild the pinned source and unchanged test, then apply the retained patch. Separate phase journals/intents and fresh execution identity are preserved.
+
+GREEN: `uv run pytest tests/unit/test_candidate_workspace.py -q` -> 10 passed. Focused disposable-PostgreSQL test selection covering patched materialization and replay dispatch -> 24 passed, one upstream Starlette/AnyIO deprecation warning, exit 0; JUnit: `docs/evidence/m3-clean-replay-dispatch-focused.xml`. Ruff check and format check passed; targeted mypy passed for 2 source modules. `git diff --check` rerun after documentation edits (result recorded in final status).
+
+No provider calls, sandbox execution, inference or publication occurred. M3 remains open: image import/runtime qualification, trusted assessor/collector provisioning, actual baseline/candidate/clean executions, signed receipts and seven persisted gates are still absent. Task 2 is next: diagnose provider import errors and improve bounded redacted diagnostics before any new admitted live attempt. Full results: `docs/authorized-materialization.md`.
+## 2026-10-26 - Image import diagnosis (Task 2 partial)
+
+Read installed `.venv/Lib/site-packages/contree_sdk` 0.3.6 source and the official Nebius image-import API documentation. `_import_image()` calls `_start_operation()` and `_wait_operation()` internally; `_ContreeBase` configures `CircuitRetrier` for `ApiTimeoutError` and `TooManyRequestsError` on the image-import start function. The retained index attempt contains only `ApiStatusCodeError`, with no HTTP status, provider request ID or operation ID, so its exact POST-vs-poll failure cannot be reconstructed. Do not repeat the same digest or infer a status.
+
+Added pure `services/runner/import_diagnostics.py` to capture bounded allowlisted metadata (safe endpoint path, status, allowlisted request ID, known operation UUID, SDK version, request hash, timestamp and fixed error class), without serializing exception messages or arbitrary headers. Tests include secret-bearing URL/body/cookie inputs, known operation correlation, rejection and uncertain status cases.
+
+`uv run pytest tests/unit/test_import_diagnostics.py -q --junitxml=docs/evidence/m3-import-diagnostics.xml` -> 8 passed, exit 0. Combined local candidate workspace/import diagnostics tests -> 18 passed. Ruff check/format and targeted mypy -> passed. `git diff --check` -> passed before this log append; rerun after append.
+
+Task 2 remains incomplete: the formatter is not connected to an admitted import client; no one-shot transport presently persists intent before POST and the returned operation UUID immediately, then performs bounded GET-only polling. No live calls made. Existing image/runtime remains unqualified; Task 3+ cannot satisfy their external trust requirements until an accepted runtime and independently trusted assessor/collector are provisioned. See `docs/m3-luna-recovery-plan.md`, `docs/confined-runner.md` and evidence XML.
+### Task 2 follow-up: one-shot import transport acceptance evidence
+
+Supersedes the immediately preceding partial-status description: added
+`services/runner/one_shot_image_import.py` beside the diagnostic normalizer.
+The opt-in adapter requires a durable intent callback, sends at most one POST,
+retains the returned 201 UUID before polling and supports bounded GET-only
+recovery of a known operation. Fake-transport tests verify callback order, no
+repeat after rejection/transport uncertainty/journal failure, bounded polling,
+terminal failure, restart retrieval and secret redaction.
+
+`uv run pytest tests/unit/test_one_shot_image_import.py tests/unit/test_import_diagnostics.py -q --junitxml=docs/evidence/m3-import-diagnostics.xml` -> 18 passed, exit 0. Combined candidate workspace plus importer/diagnostic tests -> 28 passed. Ruff check/format and targeted mypy passed; `git diff --check` passed before this append and was rerun afterward.
+
+This is local fake-transport evidence. The callbacks are not yet composed with
+ReplayForge's durable image-import journal/runtime admission; no real provider
+request or runtime capability evidence was produced. Preserve the old uncertain
+import guard. M3 remains incomplete.
+Task 2 diagnostic evidence refresh: added a regression assertion for the installed
+SDK's digest-target-tag derivation. Final import diagnostic/one-shot XML run:
+19 passed (`docs/evidence/m3-import-diagnostics.xml`); combined Task1 plus these
+unit tests: 29 passed. Ruff, format, targeted mypy and `git diff --check` passed.
+## 2026-10-26 - Durable one-shot image-import journal (Task 2 local increment)
+
+Added migration0031, an operator-side import attempt/event ledger, and typed
+recovery validation. The source-digest claim is sticky across request-timeout
+changes. Known operation UUID is committed before GET polling. Provider rejection,
+uncertain submission and poll error are retained as bounded safe metadata; no
+provider body or credential is stored. Recovery validates ordered event checksums
+and project/source/request/operation/result bindings. Fake HTTP integration drove
+the adapter through PostgreSQL callbacks and restart recovery.
+
+RED: disposable PostgreSQL run `m3-image-import-journal-red.xml` produced one
+failure and four passes: the migration constraint rejected PROVIDER_REJECTED.
+GREEN: the same focused integration selection passed 6/6 (exit0) at
+`docs/evidence/m3-image-import-journal.xml`. Related unit tests passed 29/29.
+`ruff check`, `ruff format --check` and targeted `mypy` passed. A combined local
+CLEAN_REPLAY/import unit run is recorded separately. The implementation is not
+wired to production runtime admission/operator startup. No live import, sandbox
+execution, inference, signing, or GitHub write occurred. M3 remains open for
+qualified runtime/provenance, independent assessor/collector trust, real baseline/
+candidate/clean receipts, seven persisted gates and workbench evidence.
+### Task 2 journal hardening and combined regression update - 2026-10-26
+
+The first combined focused PostgreSQL run after adding the runtime immutability test
+produced 9 passes and one test-harness failure: PostgreSQL aborted the transaction
+after the expected first privilege denial. The test now uses autocommit for each
+negative privilege statement; no product code changed for that diagnostic issue.
+The subsequent `tests/integration/test_image_import_journal.py` plus
+`tests/integration/test_patched_materialization.py` run passed 10 tests in 26.16s,
+exit0, with one upstream Starlette/AnyIO deprecation warning. JUnit:
+`docs/evidence/m3-image-import-materialization-final.xml`. The separate earlier
+journal selection passed 6 tests; the journal file now has 7 cases. Runtime grants
+are limited to SELECT/INSERT and state/result/operation columns on attempts;
+event history is SELECT/INSERT only. A negative test confirms the runtime role
+cannot rewrite source digest or delete event history.
+
+Unit command `uv run pytest -q tests/unit/test_candidate_workspace.py
+tests/unit/test_import_diagnostics.py tests/unit/test_one_shot_image_import.py`
+passed 29 tests, exit0. Ruff check and format check passed; targeted mypy passed
+for the three runner/persistence modules. `git diff --check` is recorded after
+the final documentation append. The initial privilege-test failure is retained
+at `docs/evidence/m3-image-import-materialization-focus.xml` for audit. No live
+provider call or sandbox execution occurred; Task 2 still lacks production
+admission wiring and a successful image import, and M3 acceptance remains open.
+
+### Typed import lifecycle binding and final local evidence - 2026-10-26
+
+`OneShotNebiusImageImporter` now accepts the typed `ImageImportLifecycle` rather
+than independent claim/operation/diagnostic callbacks. It checks matching
+project/request digests before POST and requires the matching persisted operation
+in `OPERATION_KNOWN` before GET recovery. PostgreSQL integration composes this
+interface with `ImageImportJournal`; a negative test proves a project/request
+mismatch makes zero claims and zero HTTP requests.
+
+Final focused command `uv run pytest -q tests/unit/test_candidate_workspace.py
+tests/unit/test_import_diagnostics.py tests/unit/test_one_shot_image_import.py
+--junitxml=docs/evidence/m3-image-import-unit.xml` -> 30 passed, exit0.
+Disposable PostgreSQL selection of image-import journal plus patched-materialization
+-> 10 passed, 1 upstream deprecation warning, exit0, 11.79s;
+`docs/evidence/m3-image-import-typed-journal.xml`. Ruff check/format and targeted
+mypy passed; final `git diff --check` was run after documentation updates and passed.
+No live image import, sandbox execution, inference, signer provisioning or GitHub
+write occurred. Task 2 is local-only/partial; M3 remains open for runtime/image
+provenance and qualification, independent trust keys, real signed receipts, all
+seven persisted gates, and inspectable workbench evidence.
+
+
+### M3 image-import operator controller and CLI - 2026-10-26
+
+Added `ImageImportController` and `scripts.import_runner_image`. Default CLI
+returns NOT_RUN without loading credentials or connecting to PostgreSQL. The
+explicit `--live` path uses `REPLAYFORGE_IMAGE_IMPORT_DATABASE_URL` and the
+configured Nebius IAM values. The controller submits once only when no journal
+entry exists, recovers OPERATION_KNOWN via GET, returns a persisted terminal
+result without provider I/O, and reports INTENT/uncertain/rejected attempts
+without reposting. This is an operator image-import path only; it does not admit
+sandbox execution or assert runtime trust.
+
+TDD RED: `m3-import-controller-integration.xml` recorded 11 passed/1 failed. The
+failure was a genuine reporting mismatch: uncertain POST was surfaced as PENDING.
+The status mapping now preserves SUBMISSION_UNKNOWN; retry guard remained intact.
+GREEN: disposable-PostgreSQL selection of import controller/journal plus patched
+materialization passed 12 tests, one upstream warning, exit0 at
+`docs/evidence/m3-import-controller-final.xml`. Selected unit tests passed 32,
+exit0 at `docs/evidence/m3-import-controller-unit.xml`; this includes offline CLI
+and source-secret non-echo checks. Ruff check/format and targeted mypy passed.
+No live provider call, image import, sandbox execution, inference or GitHub write
+occurred. M3 remains open for image/runtime provenance, qualified confinement,
+independent assessor/collector keys, real signed receipts, seven actual gates,
+and workbench evidence.
+
+
+### Final tracker/docs consistency after controller integration - 2026-10-26
+
+Updated README, M3 plan, milestone snapshot, tracker, confined-runner notes and
+contract limitations for the default-off operator image-import controller.
+Commands run in this turn: focused unit/import/CLEAN_REPLAY selection 32 passed,
+exit0 (`docs/evidence/m3-import-controller-unit.xml`); disposable PostgreSQL
+selection of image-import journal/controller plus patched-materialization 12
+passed, one Starlette/AnyIO warning, exit0 (`docs/evidence/m3-import-controller-final.xml`).
+The prior 11-pass/1-fail run is preserved at
+`docs/evidence/m3-import-controller-integration.xml`; it found SUBMISSION_UNKNOWN
+being labeled PENDING, now fixed. Ruff check/format and targeted mypy passed. No
+live provider call or sandbox execution occurred. The working tree remains
+uncommitted on the existing base; unrelated UI/auth/user changes are preserved.
+
+
+## 2026-10-26 - Real M3 image-import diagnosis and safe recovery
+
+Working tree remains uncommitted on base 977197b; pre-existing UI/auth/source
+changes preserved. Used the user's standing authorization for necessary bounded
+cloud acceptance. No new approval request was required for this one image-only
+attempt. Read official Nebius import, operations-list, security/retention and OCI
+layer references before the live action.
+
+Read-only registry checks: Docker Hub returned200 for the earlier platform
+manifest and its SHA256 matched. A fresh official Python3.12 linux/amd64 manifest
+also matched SHA25657d96f71de145a98e7ceca18ee4ade77bba4103a33a72dfaea026b23625c6bf0.
+Evidence: m3-runtime-readonly-diagnosis-20261026.json and
+m3-runtime-current-oci-source.json. A bounded GET operations-history query for
+the old index attempt returned200 with no operations; that does not reconstruct
+its original POST status or authorize repeating it.
+
+Applied tested additive local migrations0027->0031 with the configured migration
+identity. Granted the existing runtime role SELECT/INSERT on seven new baseline/
+materialization tables only; operator-import tables were not granted to the
+worker. Evidence: m3-runtime-operator-setup.json and m3-local-runtime-grants.json.
+No authentication interface or credentials were changed.
+
+Exactly one fresh import POST used the corrected public digest URL with no target
+tag, timeout120seconds and a durable pre-POST claim. Provider operation
+01a17900-0b82-7006-9584-77d718afd5fa was accepted and became FAILED during registry
+pull (HTTP404), no resultimage. The real terminal record/event chain recovered
+from PostgreSQL; no POST was repeated. This shows omitting the SDK-derived tag
+is not a sufficient fix. Exact provider-internal cause is not established.
+Evidence: m3-runtime-import-fresh-attempt.jsonl, m3-runtime-import-fresh-result.json,
+m3-runtime-import-failure-support.json. A ready-to-send redacted support packet
+is docs/m3-nebius-import-support.md; no message was sent. Billing was not returned.
+
+The live failure exposed missing terminal diagnostic fields and preflight checks.
+Added fixed failure class/upstream HTTP status/error hash (no raw messages),
+strict finite polling-policy checks before database/provider actions, and original
+observation timestamps on cached terminal/uncertain recovery. RED:6failed/11passed
+at docs/evidence/m3-live-diagnostics-red.xml. GREEN:37selected unit tests passed,
+exit0, docs/evidence/m3-live-diagnostics-unit.xml. Disposable PostgreSQL importer/
+patched-materialization selection:12passed,1upstream Starlette/AnyIO warning,
+12.37s,exit0, docs/evidence/m3-live-diagnostics-postgres.xml. Ruff/format and strict
+mypy on4source modules passed. A local cached read of the real failure preserved
+its original timestamp and made0provider requests (m3-runtime-cached-failure.json).
+Earlier terminal records were not rewritten to add newly introduced fields.
+
+No repository test code, inference, GitHub write, signed execution receipt or
+seven-gate verification was produced. M3 remains incomplete. Next external
+dependency is a supported provenance-bound runtime import or provider resolution
+of the valid-digest registry404, then operator-designated assessor/collector trust
+and actual qualification. Do not replace these facts with invented PASS claims.
+
+## 2026-10-27 - M3 patch source preflight
+
+Base HEAD 977197b; changes remain uncommitted. The existing diff admission
+requires LF-terminated text and rejects CR/NUL. Patch generation previously
+reserved and sent an inference request for non-LF-terminated or CRLF sources,
+then could only emit an inadmissible diff. The gateway now rejects these source
+formats before before_submit/network I/O; empty files remain permitted. This
+is an explicit limitation, not support for those formats.
+
+RED: uv run --no-env-file pytest -q tests/unit/test_patch_gateway.py -k
+unrepresentable --junitxml=docs/evidence/m3-patch-source-preflight-red.xml:
+2 failed, 8 deselected, exit 1. GREEN: uv run --no-env-file pytest -q
+tests/unit/test_patch_gateway.py tests/unit/test_patch_admission.py
+tests/unit/test_patch_controller.py --junitxml=docs/evidence/
+m3-patch-source-preflight.xml: 45 passed, exit 0. Targeted Ruff check, Ruff
+format check and mypy packages/providers/patch.py passed, exit 0. No cloud
+call, real repair, signed receipt or gate result was produced by this slice.
+M3 remains open. Next: durable baseline producer/collection and qualified
+provider runtime; support source text without LF termination in a later change.
+
+## 2026-10-27 - M3 missing-final-newline patch support
+
+Supersedes the missing-final-LF rejection in the prior preflight entry. The
+patch generator emits the standard missing-newline marker; strict hunk parsing
+checks its placement, and candidate materialization matches the exact original
+unterminated final line. CR and NUL remain rejected before inference.
+RED: one failed, ten deselected, exit 1 (m3-patch-no-final-newline-red.xml).
+GREEN: 56 focused unit tests, exit 0 (m3-patch-no-final-newline.xml), including
+wrong source and malformed marker rejection. Ruff and targeted mypy on three
+source modules passed. No live call, signed execution or M3 gate was produced.
+
+## 2026-10-27 - M3 baseline measured-provider mismatch
+
+NebiusBaselineProvider resolved an ordinary PreparedNebiusBackend for a measured
+command, even though that backend neither retains a durable premeasurement nor
+uses the confined collector. The concrete provider now rejects that command
+before client construction or network I/O. The generic dispatcher remains
+available to correctly composed measured backends.
+RED: 1 failed, 11 deselected, exit 1 (m3-baseline-measured-provider-red.xml).
+GREEN: 29 focused tests, exit 0 (m3-baseline-measured-provider.xml); Ruff and
+targeted mypy passed. No provider execution or signed receipt was produced.
+Next: build and test the baseline-specific durable measured/confined provider;
+runtime provenance and assessment also remain open.
+
+## 2026-10-27 - M3 baseline recovery research and schema
+
+Drafted docs/m3-baseline-runtime-research-draft.md after checking Nebius image
+import, execution lifecycle and security documentation. It separates the
+provider HTTP404, independent runtime qualification and durable producer
+implementation; it records unresolved facts and the ordered acceptance path.
+
+Added additive migration0032 for baseline premeasurements and private produced
+receipt carriers, foreign keys, bounded payloads and nonempty downgrade refusal.
+Disposable PostgreSQL test role receives SELECT/INSERT only. RED: 1 failed
+(m3-baseline-schema-red.xml). GREEN: 2 schema tests passed, then 13 schema and
+existing baseline-delivery tests passed (m3-baseline-schema-final.xml), one
+upstream Starlette/AnyIO deprecation warning. Targeted Ruff passed. The actual
+application database was not migrated. Tables alone do not verify bindings or
+authorize execution. Next: implement fenced journal and confined backend, with
+negative recovery/concurrency tests. M3 remains open.
+
+## 2026-10-27 - Baseline measured producer journal
+
+Implemented BaselineProducerJournal with current lease/version/stage and consent
+fences, immutable action/submission/intent and operation history checks, durable
+premeasurement, bounded canonical receipt carrier, signature and source/plan/
+key/origin checks, duplicate reconciliation and retained audit events. Prepared
+measurement inherits the earlier action/submission expiry. Known operation is
+correlated via the journal; it is not cryptographically signed in the existing
+receipt schema. The durable confined backend now accepts the baseline journal.
+
+RED: 2 failures due to absent module in m3-baseline-preparation-red.xml. GREEN:
+43 focused disposable PostgreSQL tests including replay recovery passed in
+m3-baseline-producer-final.xml. After adding dispatch-intent validation, 26
+focused baseline tests passed in m3-baseline-producer-fenced.xml. Both runs had
+one upstream Starlette/AnyIO deprecation warning. No provider call was made.
+The app DB remains unmigrated and no baseline worker factory, real collector
+deployment, signed live receipt or seven-gate result exists. M3 remains open.
+
+## 2026-10-27 - Confined baseline composition and Terra M3/M4 handoff
+
+Base HEAD remains 977197b with existing unrelated dirty UI/auth work preserved.
+Added ConfinedBaselineProvider, advance_confined_baseline and
+deliver_produced_baseline, plus BaselineProducerJournal.completed. The controller
+composes existing admission/one-use dispatch, confined collection, retained
+producer receipts and baseline delivery. Test-origin output stays REPRODUCING.
+A pending operation and a lost submission response never produce a second POST.
+The worker owns the lease; complete scheduler/heartbeat and retained-reproduction
+loading remain further work. Production-shaped acceptance and exact redelivery
+coverage remain open.
+
+RED: four absent-module failures in m3-confined-baseline-worker-red.xml. Initial
+GREEN had two fixture failures because a synthetic outer process exit0 disagreed
+with its failing child exit1. Corrected the synthetic observation to exit1; no
+production check was relaxed. GREEN: four cases passed, one upstream warning,
+9.76s, exit0, m3-confined-baseline-worker.xml. Targeted Ruff/format passed and
+mypy passed on four source modules. No inference, sandbox or GitHub request
+was made by this slice. Application DB was not migrated.
+
+At the user's request, researched official Nebius/Contree/OCI, Linux controls,
+PostgreSQL, LangGraph, GitHub App/Git APIs, Tavily, Next.js/FastAPI and test-tool
+docs. Added docs/m3-m4-terra-completion-plan.md with20 sections, dated source
+references, actual code/evidence inventory, staged acceptance, a model prompt
+and deployment prerequisites. Code audit found the missing deterministic gate
+producer, per-phase configuration-set binding to resolve, the repair/publication
+source-format mismatch, and loopback-only session BFF/development factory. These
+are called out as implementation gaps, not falsely attributed only to credentials.
+
+Validated27 local links, listed24 distinct external reference URLs, all7 required
+gates, and generated file/evidence hashes in m3-m4-terra-handoff-snapshot.json.
+Validation record: m3-m4-terra-handoff-validation.json. README, milestones, todo
+and earlier plans now point to the latest handoff; no milestone exit was weakened.
+M3/M4 and public deployment remain incomplete. Necessary follow-up stages and
+real provider/human-approval boundaries are explicit in the handoff.
+
+## 2026-10-27 - Sequential Terra/Luna development routing
+
+At the user's request, added docs/m3-m4-model-routing.md and the live packet note
+docs/m3-m4-active-handoff.md. Shared technical plan, earlier Luna/research plans,
+README and todo point to the two-model workflow. Current recommendation is
+Terra T1 for baseline integration/contracts, then Luna L1 for bounded coverage
+after the contract and initial tests pass. Nine packets define later replay,
+gate/UI, approval/publication, evaluation and deployment checkpoints. Copyable
+Terra, Luna and handoff-preparation prompts preserve the dirty tree/evidence.
+
+Read official OpenAI model-selection, model and Codex/Work guidance. The routing
+is a project recommendation within the requested pair; it is not a benchmark
+claim that Terra is the strongest complex-coding model. Development-model
+switching does not change the application Nemotron configuration or permissions.
+No automatic switch, subagent, runtime model call or paid provider test was made.
+
+Validated seven documents, 71 local links, nine ordered packets and balanced
+code fences. Fourteen runtime source fingerprints match the prior snapshot.
+Record: docs/evidence/m3-m4-model-routing-validation.json. This documentation-only
+change does not warrant repeating product tests. Historical evidence snapshots
+were preserved; later document fingerprint differences are explained. M3/M4
+remain open and no deployment acceptance is implied.
+
+
+## 2026-10-27 T1 initial baseline slice (working tree; HEAD 977197b)
+
+- Retained reproduction binding rejects missing, tampered, path/name/marker/signature mismatches before dispatch; six RED failures are retained in docs/evidence/m3-t1-reproduction-red.xml.
+- Bounded single-claim baseline driver renews the lease; actual collected terminal observations are journaled. Synthetic produced-delivery tests cover matched and invalid outcomes and post-acceptance crash reconciliation.
+- Disposable PostgreSQL focused suite: 34 passed, 1 upstream warning, exit 0; docs/evidence/m3-t1-baseline-final.xml. Unit driver/baseline inspection: 26 passed, exit 0; docs/evidence/m3-t1-driver-unit.xml. Targeted Ruff check/format and mypy on the two orchestrator modules exited 0.
+- No live cloud calls. Source-to-launcher composition, qualified runtime, real receipts/gates and M3/M4 acceptance remain open. See docs/m3-m4-active-handoff.md; NEXT_MODEL GPT-6 Luna for L1.
+
+
+## 2026-10-27 L1 baseline regression packet (working tree; HEAD 977197b)
+
+- Added deterministic stop-during-pending and heartbeat-loss-during-call cases; reproduction expiry/revoked-consent cases now assert rejection before provider I/O.
+- `uv run --no-env-file pytest -q tests/unit/test_confined_baseline_driver.py tests/unit/test_baseline_inspection.py --junitxml=docs/evidence/m3-t1-driver-unit.xml`: exit 0, 27 passed.
+- Disposable PostgreSQL harness selected baseline worker/preparation/delivery: `docs/evidence/m3-l1-baseline-adversarial.xml`, exit 0, 36 passed. Baseline dispatch: `docs/evidence/m3-l1-baseline-dispatch.xml`, exit 0, 14 passed. Each database run emitted one upstream Starlette/AnyIO deprecation warning.
+- Ruff check and format check passed. Targeted mypy on `confined_baseline.py` and `confined_baseline_driver.py` passed. No provider calls. Next: Terra T2; source/launcher wiring and live provenance remain open; M3/M4 remain open.
+
+
+## 2026-10-27 T2 baseline polling deadline fix (working tree; HEAD 977197b)
+
+- Reproduced an extra pending collection pass when the wait consumed the remaining time budget: `docs/evidence/m3-t2-deadline-red.xml`, exit 1, one failed.
+- Check elapsed time before each subsequent poll. `uv run --no-env-file pytest -q tests/unit/test_confined_baseline_driver.py --junitxml=docs/evidence/m3-t2-deadline-green.xml`: exit 0, 6 passed. Targeted Ruff and mypy passed. An in-flight call is not interrupted.
+- Retained operation `01a17900-0b82-7006-9584-77d718afd5fa` remains a terminal provider registry 404; no additional provider attempt was made. Source/launcher integration and runtime qualification remain open; M3/M4 are not complete.
+
+
+## 2026-10-27 ship-mode preparation and T2 authorization fence (working tree, HEAD 977197b)
+
+- Baseline live paths now require an authorization callback and recheck before submission and collection. Missing-callback RED: docs/evidence/m3-t2-live-auth-red.xml (1 failed). Unit GREEN: docs/evidence/m3-t2-live-auth-green.xml (8 passed). Focused disposable-PostgreSQL dispatch/worker tests: docs/evidence/m3-t2-authorization-focused.xml (28 passed, one upstream Starlette/AnyIO warning). Targeted Ruff and mypy passed. No cloud provider request was made.
+- Added SHIP_STATUS.md and missing local API variable names in .env.example. Synthetic LocalServerConfig validation passed; local HTTP checks found API and web unavailable. No migration, deployment, or remote write was performed. Local main is 9696f99; current branch HEAD is 977197b and worktree is dirty.
+
+## 2026-10-27 checkout POC path admission and environment recheck (working tree; HEAD 977197b)
+
+- Rechecked PostgreSQL 18 service, loopback connection, both duplicate runtime URL roles, role flags and table privileges without printing credentials. API role has repository-grant SELECT only; collection role cannot read grants. Neither role can read `alembic_version`; `baseline_preparations` and `baseline_produced_receipts` are absent. Code migration head is `0032`; actual DB revision remains unknown. No migration-owner URL is configured, so no disposable DB or intended DB was modified.
+- RED: `uv run --no-env-file pytest -q tests/unit/test_repository_scope.py` exited 1 with 1 failed/32 passed on `checkout/` rejection. Implemented a fixed `checkout/` path root, default-off `include_checkout` authenticated consent, and one shared patchable-source policy across repair context, generation, patch admission, candidate materialization and publication. Tests deny tests, traversal, sibling roots, workflows, secrets and non-regular modes; candidate tests verify test bytes unchanged.
+- Final local evidence: 19 named path, source, patch, baseline, receipt, gate and evidence unit modules exited 0, 301 passed in 2.70s; `docs/evidence/checkout-poc-final-tests.xml`.
+- Targeted Ruff check, format check and mypy exited 0 (15 files formatted; 8 typed core files). Web lint, typecheck and production build exited 0; `npm run test -- --config=playwright.auth.config.ts session.spec.ts` exited 0 with 4 synthetic session tests. Build's generated `next-env.d.ts` change was restored byte-for-byte. API/workbench ports 8000/3000 remained closed; no authorized live intake, fixture source dispatch, provider call, sandbox request or GitHub write occurred.
+- Task 2 local contract is implemented and tested, but Tasks 1/3/4/5 live acceptance remains blocked by missing migration-owner access, unestablished explicit authenticated fixture grant, retained Nebius image-import 404, and absent trusted receipts/gates. No M3/M4 checkbox was advanced. Next: validate migration 0032 and table-specific grants on a disposable DB under the migration owner before preparing the intended DB.
+\nTiming correction for the checkout POC focused suite: the final rerun after extracting the pure authenticated path-selection function remained exit 0 / 301 passed; final observed duration was 4.11s (not 2.70s).
+\nFinal suite correction: after adding explicit no-grant, revoked-consent and wrong-commit checkout patch denials, `docs/evidence/checkout-poc-final-tests.xml` records exit 0 with 304 passed in 2.55s.
+
+Checkout POC disposable acceptance follow-up ? 2026-10-27
+
+Worktree: codex/m2-checkout-closure at 977197bdef3f896a5f53295e8fc6b9a09db97cf5; preserved dirty files and journals.
+Disposable setup: PowerShell here-string piped to `uv run --no-env-file python -`; generated a temporary PostgreSQL 18 cluster, random migration/runtime roles and random database on loopback; removed the cluster in `finally`.
+Migration: `python -m alembic upgrade head` exit 0; observed revision 0032.
+Integration: `pytest -q tests/integration/test_session_access.py tests/integration/test_baseline_producer_schema.py --junitxml=docs/evidence/checkout-poc-postgres-rerun.xml` exit 0; 12 passed, one upstream Starlette/AnyIO deprecation warning. The earlier test conflict was fixed with a unique synthetic owner while keeping the provider mock commit unchanged. This supersedes the immediately prior note claiming the test used another commit.
+Loopback acceptance: `python -m scripts.test_web_acceptance` exit 0; 12 Playwright tests passed against a synthetic grant and second disposable DB. The local API and browser performed create, persisted event inspection, cancellation and reload; no source code or worker executed. Retained `docs/evidence/checkout-poc-workbench-disposable.xml`, desktop/mobile PNGs and `docs/evidence/checkout-poc-disposable-acceptance.json`.
+Intended DB read-only audit (sanitized): migration URL absent; two REPLAYFORGE_DATABASE_URL entries. First role `rf_api_d448de3d7a19`: no superuser/CREATEDB/CREATEROLE, repository_grants SELECT true, INSERT false. Second/effective role `rf_collect_f5138c9bd328`: same role restrictions, repository_grants SELECT/INSERT false. Neither can read alembic_version; 0032 tables absent through effective role. Intended DB not modified.
+After acceptance, no listeners remained on ports 3000, 8000, 55432; PostgreSQL service on 5432 remained running. No provider/GitHub/model call, real grant, fixture source acquisition, trusted receipt or seven-gate verdict. M3/M4 remain open.
+Next: obtain operator migration-owner configuration, resolve duplicate API/collector URL selection, then inspect/back up/prepare intended DB; establish actual GitHub session and explicit fixture consent independently of Nebius import.
+
+Additional independent local integration follow-up ? 2026-10-27
+Fresh temporary PostgreSQL 18 cluster, randomly generated roles and database; `python -m alembic upgrade head` exit 0. Selected integration suites (session access, baseline producer schema, confined baseline worker, baseline preparation, baseline delivery, patched materialization, verification journal, evidence store, evidence evaluation) ran with JUnit `docs/evidence/checkout-poc-independent-integration.xml`: exit 0, 111 passed in 104.96s, one upstream Starlette/AnyIO deprecation warning. Temporary cluster and roles removed. All provider/source/workload results are synthetic or local; no trusted live execution or fixture source was obtained.
+
+Publication patch format compatibility ? 2026-10-27
+Inspected Stage 5 note: patch admission/candidate replay accepted Git's valid original no-final-newline marker but `services/publication/patch.py` denied unterminated original bytes. RED: `uv run --no-env-file pytest -q tests/unit/test_publication_patch.py` exited 1, 2 failed and 14 passed. Updated the pure byte-preserving applier to apply the marker only to original/context lines, retain unchanged unterminated trailing content, and LF-terminate replacement content. CRLF/NUL remain denied. GREEN same command: exit 0, 16 passed. `uv run --no-env-file ruff check services/publication/patch.py tests/unit/test_publication_patch.py`: exit 0. `uv run --no-env-file ruff format --check services/publication/patch.py tests/unit/test_publication_patch.py`: exit 0, both formatted. `uv run --no-env-file mypy services/publication/patch.py`: exit 0. Updated docs/patch-admission.md and Stage 5 in docs/m3-m4-terra-completion-plan.md. This is local format compatibility only; M3/M4 remain open.
+Follow-up compatibility evidence: `uv run --no-env-file pytest -q tests/unit/test_patch_gateway.py tests/unit/test_candidate_workspace.py tests/unit/test_publication_patch.py --junitxml=docs/evidence/checkout-poc-publication-compat.xml` exited 0 with 42 passed in 0.57s. Ruff check/format, targeted mypy and `git diff --check` passed. This remains local unit evidence only.
+
+M3 autonomous closeout — 2026-10-27: Phase 1 read-only inspection found no dedicated image journal role or REPLAYFORGE_IMAGE_IMPORT_DATABASE_URL. The existing rf_collect_f5138c9bd328 role has SELECT/INSERT on the two journal tables but no required scoped UPDATE; no role or grant changes were made. The database revision was read as 0031; local `uv run --no-env-file alembic heads` reports `0033 (head)`. Prepared `docs/evidence/m3-image-journal-admin-grants.sql`; not executed.
+
+Added an offline-default operator entrypoint `scripts.prepare_nebius_pytest_image`, with a project-pinned new-submit path and GET-only recovery path. `uv run --no-env-file python -m scripts.prepare_nebius_pytest_image` exited 0 and wrote `docs/evidence/m3-image-preparation-cli-preflight.json` (`NOT_RUN`, no provider request). Focused command `uv run --no-env-file pytest -q tests/unit/test_prepare_nebius_pytest_image.py tests/unit/test_nebius_image_preparation.py tests/unit/test_one_shot_image_import.py tests/unit/test_import_runner_image.py --junitxml=docs/evidence/m3-image-preparation-cli-pinned-project.xml` exited 0: 29 passed.
+
+Extended the journal with per-wheel `UPLOAD_INTENT`/`UPLOAD_KNOWN` and exact `SPAWN_INTENT` events under forward migration `0033_image_preparation_upload_events.py`. An initial disposable run had 3 fixture-collision failures and 10 passes because synthetic cases reused one immutable project/source pair; each new case received a distinct synthetic project. Final `uv run --no-env-file python -m scripts.test_postgres --pytest-target tests/integration/test_image_import_journal.py --evidence-name m3-image-preparation-upload-journal-final.xml --timeout-seconds 180` exited 0: 13 passed, zero failed, one existing Starlette/AnyIO warning. No intended database was used.
+
+Deterministic verifier checks: `uv run --no-env-file pytest -q tests/unit/test_authenticated_gates.py --junitxml=docs/evidence/m3-final-gate-verifier-unit.xml` exited 0: 25 passed. `uv run --no-env-file python -m scripts.test_postgres --pytest-target tests/integration/test_verification_journal.py --evidence-name m3-final-verification-journal.xml --timeout-seconds 180` exited 0: 31 passed, one existing warning. These are local synthetic gate contract tests; no trusted live gate envelope exists. Ruff, format and targeted mypy passed on the touched Python files.
+
+Read-only checkout check: local auth DB reports active consent for `Idk507/replayforge_checkout_poc`, commit `0ab2adbfec28bb2f3d13c3ddff38b412fcbc39f1`, and approved `checkout/`; GitHub connector login is `Idk507`, and read-only collaborator permission is `admin`. Retained source run `711722c0-26b3-4684-b276-4a35325cc777` already binds the fixture source/test manifest. No source request or checkout execution was performed. Evidence: `docs/evidence/m3-closeout-readonly-preflight.json`.
+
+Workbench/release check: existing disposable browser report remains 12 passed. Current read-only `GET http://127.0.0.1:3000/` returned 200 and `GET http://127.0.0.1:8000/health/live` returned `live`; both processes pre-existed this turn. `npm run lint` and `npm run typecheck` exited 0. Build and Playwright were not run because the existing Next dev server owns 3000 and the standard config sets `reuseExistingServer=false`. Final phase report: `docs/evidence/m3-final-closeout.md`. No Nebius request, database mutation, GitHub write, PR, or deployment occurred.
+
+Follow-up CLI recovery checkpoint — 2026-10-27: operator CLI failures after an attempt may exist now emit only a sanitized journal checkpoint (attempt ID, state, known operation ID, last event kind, event count and verified upload count). Added a focused no-secret output test. Final `uv run --no-env-file pytest -q tests/unit/test_prepare_nebius_pytest_image.py tests/unit/test_nebius_image_preparation.py tests/unit/test_one_shot_image_import.py tests/unit/test_import_runner_image.py --junitxml=docs/evidence/m3-image-preparation-cli-checkpoint.xml` exited 0: 30 passed. Ruff check/format and targeted mypy passed again. No remote mode was invoked.
+
+2026-10-28 dedicated journal writer recheck: read-only SQLAlchemy/psycopg 3
+queries used REPLAYFORGE_AUTH_SETUP_MIGRATION_DATABASE_URL (value not logged)
+to confirm database rf_auth_local_d448de3d7a19 as rf_migrate_d448de3d7a19,
+revision 0031/local head 0033, and operator-created rf_image_journal_writer.
+Effective CONNECT/USAGE/SELECT/INSERT and exactly five column UPDATE grants
+are present; no table-wide UPDATE, DELETE, TRUNCATE, schema CREATE, memberships,
+or owned sequence. rf_collect is unchanged. Read-only history remains one
+terminal failed OCI import (operation 01a17900-0b82-7006-9584-77d718afd5fa),
+with no pytest-preparation intent. No DB writes, migration, cloud POST, tests, or
+external writes occurred in this recheck. The writer URL is absent. The
+password pasted in chat must be rotated before it is placed in protected local
+configuration. Details: docs/evidence/m3-checkout-end-to-end-acceptance.md and
+docs/evidence/m3-image-journal-access-review.json.
+
+2026-10-28 workbench/API GET recheck: PowerShell Invoke-WebRequest -Method Get
+-TimeoutSec 5 to http://127.0.0.1:3000/ returned 200; GET
+http://127.0.0.1:8000/health/live returned 200 and
+{"status":"live","mode":"LOCAL_DEVELOPMENT"}. Existing processes only; no
+run or DB mutation. Historical disposable browser result remains 12 passed and
+is not represented as live M3 acceptance.
+
+2026-10-28 continuation: direct read-only psycopg connection through
+REPLAYFORGE_IMAGE_IMPORT_DATABASE_URL succeeded as rf_image_journal_writer on
+rf_auth_local_d448de3d7a19. Exact effective ACLs passed, rf_collect unchanged,
+all three historic event payload checksums validated, and no preparation intent
+matched. Evidence: docs/evidence/m3-journal-writer-live-check.json. Migration
+owner connection verified target DB/revision 0031, local head 0033, ownership of
+migration tables and public CREATE. Online `alembic current` via child-only URL
+alias exited 0 at 0031. Offline `alembic upgrade 0033 --sql` exited 1 because
+migrations/env.py rejects offline mode. No verified backup found in checked
+project paths, so no migration. Browser: workbench local-bearer suite against
+session mode yielded 3 pass/8 fail/1 skip; captured DOM shows sign-in page. The
+matching session suite passed 6 with mocked/intercepted provider responses.
+JUnit: apps/web/test-results/m3-workbench-recheck-20261028.xml and
+apps/web/test-results/m3-auth-workbench-recheck-20261028.xml. No source code,
+DB, cloud, checkout, or external-write mutation. Details in the M3 acceptance
+report. Production seven-gate producer and live receipts still missing.
+
+2026-10-28 verification producer work: extended GateEvidence with explicit
+phase, operation UUID, image/configuration refs, and retained artifact/source/
+patch/workspace binding. Authenticated payload is schema 2.0 / purpose v2;
+seven-gate policy unchanged. Targeted verifier tests: 36 passed in
+m3-phase-bound-gates-final.xml; Ruff and format passed; targeted mypy passed.
+Evidence is synthetic. The actual durable phase journal loader, provider
+operation correlation, separate phase configs/workspaces, production producer,
+and independent key custody are still missing. See docs/evidence/m3-checkout-
+end-to-end-acceptance.md and appended specs/contracts.md.
+
+The disposable PostgreSQL rerun for schema-v2 verification was attempted but
+stopped at the harness's secure admin prompt because this command session is
+noninteractive. It was interrupted before role/database creation; no DB was
+changed and no new integration result is claimed. Fresh schema-v2 PostgreSQL
+acceptance remains pending; prior 31-pass journal evidence predates this schema
+change.
+
+Correction: the local-bearer Playwright JUnit path was transient and was cleaned
+by the next Playwright run. Its 3/8/1 console outcome is documented at
+`docs/evidence/m3-workbench-auth-mode-mismatch.json`; only the session-mode run
+has retained JUnit.
+
+2026-10-28 correction: schema-v2 disposable PostgreSQL verification-journal integration tests did run after all. A dedicated PostgreSQL 18.6 cluster was initialized under `%TEMP%`, bound to loopback port 55600, and stopped after the existing test harness completed. The wrapper redirected only harness disposable administrator and test DSNs and used no application DB credentials. `tests/integration/test_verification_journal.py`: 31 passed, 0 failed, 0 skipped; JUnit at `docs/evidence/m3-phase-bound-verification-journal.xml`. The earlier statement that fresh integration acceptance remained pending is superseded by this result. No intended DB mutation or cloud operation occurred.
+
+2026-10-28 M3 continuation: created and validated an ownership-preserving local PostgreSQL 18.6 custom backup for `rf_auth_local_d448de3d7a19`, then restored and rehearsed migrations 0032/0033 only on disposable databases. Protected backup evidence is `docs/evidence/m3-database-backup.json`; the intended database is still revision 0031 and was not changed. Direct API, journal-writer and migration-owner reads are recorded in `docs/evidence/m3-environment-db-preflight-20261028.json`.
+
+Implemented signed gate schema v3 phase-specific image/configuration/workspace bindings; added negative context and positive distinct-phase tests. 39 focused unit tests, 91 related PostgreSQL integration cases and 31 v3 verification-journal integration tests passed; Ruff, format check and targeted mypy passed. See `docs/verification-gate-v3.md` and `docs/evidence/m3-phase-bound-gates-v3.xml`.
+
+Fresh `npm run build`, `npm run lint`, `npm run typecheck`, and six session-mode Playwright tests passed. Provider interactions were synthetic. Desktop/mobile screenshots and JUnit are retained under `docs/evidence/m3-workbench-*`; loopback API/workbench checks returned HTTP 200. No OAuth acceptance, cloud operation, checkout execution, live gate result, PR or intended DB migration occurred. M3/M4 remain open.
+
+2026-10-28 workbench evidence continuation: extended the verification API client schema and workbench matrix to render authenticated per-gate phase, execution identity/reference, operation UUID, image/configuration references and workspace digest, plus missing/failed verdict gate names. Added optional isolated-port settings to standard Playwright config. `npm run build`, `npm run lint`, and `npm run typecheck` exited 0. Focused Playwright on port 3117 passed 1/1 using synthetic intercepted response; JUnit `docs/evidence/m3-workbench-gate-details.xml`, command/hash record `docs/evidence/m3-workbench-gate-details.json`. No provider call or remote execution occurred. Existing durable replay schema still has no `EXISTING_SUITE` dispatch phase and no production seven-gate producer/signing custody; M3 stays open.
+
+2026-10-28 suite verifier continuation (test-first): first focused run failed because the request contract rejected the new EXISTING_SUITE phase; after the contract and verifier were implemented, `uv run --no-env-file pytest tests/unit/test_replay_receipts.py --junitxml=docs/evidence/m3-existing-suite-receipt-unit.xml -q` passed 31/31. The method validates signed report digest, plan/execution/tree identity, exact declared suite paths, complete JUnit module coverage and zero failed/error/skipped cases. Ruff check/format and targeted mypy passed. This is test-origin-only receipt inspection; durable dispatch, operation journal phase, budget reservation, and production trust custody are still missing, so it is not gate evidence.
+
+2026-10-28 durable suite and status continuation: added forward migration `0034_existing_suite_replay.py` plus immutable suite plan/execution reservation, suite budget debit, one-shot dispatch, persisted provider operation correlation, GET-only restart recovery, operation-bound receipt delivery, and full existing-suite JUnit inspection. Disposable PostgreSQL `tests/integration/test_replay_dispatch.py` + `tests/integration/test_replay_delivery.py` passed 37/37; JUnit `docs/evidence/m3-existing-suite-lifecycle-final.xml`. The first API+suite run yielded 38 passed/1 failed because the new auth test expected 401 while established local auth returns 403; corrected expectation and focused API run passed 2/2 in `docs/evidence/m3-execution-status-api-final.xml`. Added owner-authenticated read-only `/api/v1/runs/{run_id}/executions` and workbench phase status. Targeted unit suites passed 43/43; Ruff and targeted mypy passed. Fresh web build/lint/typecheck passed. Focused synthetic Playwright initially hit a strict locator assertion; after selecting the expanded operation detail, it passed 1/1 on port 3020, JUnit `docs/evidence/m3-execution-status-workbench.xml`. Existing suite operation status, receipts and fake test evidence grant no seven-gate authority. No intended DB migration, cloud request, fixture execution, paid inference, PR or publication occurred. Production gate producer remains incomplete: exact signed capability-assessor payload retention and independently provisioned signer integration are still needed.
+2026-10-28 retained capability evidence: added forward migration `0035_capability_attestation_payload.py` after `0034`; new baseline/replay submission rows persist exact canonical signed assessor bytes alongside the existing digest. Historical payloads remain NULL; downgrade refuses data loss. Dispatch binds digest to bytes; added `recheck_retained_capability` for bounded canonical bytes, SHA256, assessor signature, freshness, plan/image/config and required controls. The first combined disposable run had 35 pass/1 failure solely because an existing downgrade assertion expected `ARCHIVE_BASELINE` while the new guard emitted `ARCHIVE_CAPABILITY`; changed the guard error to the existing prefix without weakening the refusal. Final focused disposable suites passed: baseline dispatch 14/14 (`m3-capability-payload-retention-baseline.xml`) and replay dispatch 22/22 (`m3-capability-payload-retention-replay.xml`); the replay suite also asserts retained payload digest and DB size constraint. Capability unit file passed 101/101 (`m3-retained-capability-unit.xml`). Ruff, format check and targeted mypy passed. Migrations ran only in disposable PostgreSQL. Production seven-gate derivation and external signer custody remain incomplete; no live result is claimed.
+2026-10-28 trusted gate envelope continuation: upgraded authenticated gate context to schema/purpose v4 with image UUID bindings for the four execution phases; non-execution gates bind the candidate runtime. Added `ProductionGateSigner`, an external callback boundary with explicit key ID, no key generation, no TEST_TRANSPORT signing, and sanitized fail-closed errors. Added `VerificationJournal.get_verified()` for independent persisted signature and artifact-byte revalidation. Disposable PostgreSQL: `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_verification_journal.py --evidence-name m3-gate-persistence-revalidation.xml --timeout-seconds 300` -> 32 passed, 0 failed, 0 skipped; `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_produced_delivery.py --evidence-name m3-produced-suite-delivery.xml --timeout-seconds 300` -> 5 passed, 0 failed, 0 skipped. The second adds a separate synthetic EXISTING_SUITE producer handoff. Targeted verifier/signing unit tests -> 45 passed. Ruff, format, mypy, web lint, web typecheck, Next build passed; Playwright image UUID detail check -> 1 passed. Evidence XMLs: `docs/evidence/m3-gate-persistence-revalidation.xml`, `docs/evidence/m3-produced-suite-delivery.xml`, and `docs/evidence/m3-gate-image-uuid-workbench.xml`. All signatures/receipts and browser responses are synthetic. Production four-phase journal loader/gate derivation remains incomplete; no final gate envelope, live VERIFIED status, cloud operation, intended DB migration, or checkout execution occurred.
+
+2026-10-28 verification journal follow-up: wired the injected `ProductionGateSigner` into `VerificationJournal.sign_and_accept`, which signs and then uses the existing independently verifying durable acceptance transaction. Added synthetic disposable-DB coverage for external signer acceptance plus persisted signature revalidation. Re-ran `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_verification_journal.py --evidence-name m3-gate-persistence-revalidation.xml --timeout-seconds 300`: 33 passed, 0 failed, 0 skipped; exit 0. Ruff, format check and mypy passed for the journal change. This wires signer to persistence but does not implement the required four-phase durable evidence loader; synthetic payloads remain tests only.
+
+2026-10-28 durable gate producer continuation: implemented `ProductionGateProducer` to load the persisted source, patch, baseline and three replay phase records; validate consent, current lease, source and patch lineage, materializations, operation IDs, signed receipts and retained capability payloads; derive the fixed seven gates; and sign/persist through injected external trust. Added optional production finalization to produced replay delivery and a transaction advisory lock shared by consent revocation and final verification acceptance. Final disposable PostgreSQL command: `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --pytest-target tests/integration/test_verification_journal.py --evidence-name m3-production-gate-acceptance-final.xml --timeout-seconds 300` -> 40 passed, exit 0, one existing Starlette/AnyIO warning. Focused signing/gate unit command -> 45 passed, exit 0. Ruff check/format and targeted mypy passed. Evidence: `docs/evidence/m3-production-gate-acceptance-final.xml`, `docs/evidence/m3-production-gate-signing-final.xml`. This remains incomplete: no positive valid four-phase PostgreSQL fixture, app-startup trusted signer/assessor/collector configuration, or actual workflow completion registration; no live run reached VERIFIED. See `docs/evidence/m3-checkout-end-to-end-acceptance.md`. No intended DB migration, cloud operation, checkout execution, paid inference, PR or external write occurred.
+
+2026-10-28 four-phase producer acceptance continuation: corrected production loader suite-path validation so the existing-suite plan binds all authorized source tests plus the separately retained generated reproduction test, while candidate/clean plans bind only the generated regression. Unit preflight command `uv run pytest -q tests/unit/test_authenticated_gates.py tests/unit/test_gate_signing.py tests/unit/test_verifier_gates.py tests/integration/test_production_verification_loader.py --junitxml=docs/evidence/m3-four-phase-current-check.xml` -> 45 passed, 5 skipped (DB-dependent cases outside harness), exit 0. Disposable PostgreSQL command `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --pytest-target tests/integration/test_verification_journal.py --evidence-name m3-four-phase-producer-recheck.xml --timeout-seconds 300` -> 40 passed, 0 failed/skipped, exit 0. Ruff, format check, targeted mypy and git diff --check passed. Evidence is retained at `docs/evidence/m3-four-phase-current-check.xml` and `docs/evidence/m3-four-phase-producer-recheck.xml`. Positive full four-phase finalization, startup trust registration, actual orchestration completion wiring, full requested adversarial coverage, and live gates remain incomplete. No intended DB changes, paid provider calls, checkout execution or PR occurred.
+
+2026-10-28 positive four-phase production-verification acceptance: began with `test_production_verification_finalizes_complete_four_phase_run` on disposable PostgreSQL. Preserved red attempts captured fixture gaps and concrete defects: absent baseline chain, invalid Git blob fixture IDs, terminal reproduction lookup blocked by stage admission, nonexistent `replay_submissions.expires_at` SQL, and post-retention evidence mismatch. Fixed the production SQL and removed mutable run version from immutable security evidence; enabled retained reproduction read on terminal stages without weakening write lifecycle checks. Unified only the synthetic fixture collector key and bound phase-specific image identities. The full pipeline now passes and independently validates its persisted v4 envelope. Final command `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --evidence-name m3-four-phase-positive-acceptance-final.xml --timeout-seconds 300` -> 8 passed, 0 failed, exit 0. JUnit properties preserve synthetic run ID, envelope ID, four execution/operation bindings, seven PASS gates, independent verification, VERIFIED state and idempotent single-row repeat. Focused units: `uv run pytest -q tests/unit/test_reproduction_handoff.py tests/unit/test_gate_signing.py` -> 16 passed. Targeted Ruff and mypy passed. Test evidence: `docs/evidence/m3-four-phase-positive-acceptance-final.xml`; preceding failed attempts are retained under the matching `m3-four-phase-positive-*.xml` names. Added fail-closed integration coverage for missing phase trust, missing signer, and signer/verifier key-ID mismatch. Production worker startup trust composition and end-to-end phase-completion registration remain unavailable because this repository has no production replay-worker startup path; the API process remains intentionally separate. Full adversarial finalization matrix and all genuine live execution remain outstanding. Intended DB unchanged at 0031; no cloud request, untrusted checkout execution, paid inference, PR or external write.
+
+2026-10-28 production verification worker acceptance: added explicit database configuration and externally injected trust composition in services/orchestrator/verification_worker.py. The worker validates DB identity/schema/role, TLS for remote DBs, least-privilege table access and non-test trust identities; it claims only retained VERIFYING evidence under fenced leases and never dispatches provider work. Produced delivery can retain the evidence bundle and defer signing to worker recovery. Disposable PostgreSQL command: uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --evidence-name m3-production-worker-final-acceptance.xml --timeout-seconds 900 -> 22 passed, 0 failed. Positive synthetic run 722f9d2d-dcfe-42b2-a1ba-8bbbd49a18aa persisted envelope sha256:e4dc81933114b377393642f6a46a36ace8ccb6692c73a169f96d4193d27f77e6; four phase execution/operation bindings, seven PASS gates, persisted signature/artifact revalidation, VERIFIED transition, idempotent repeat, process restart, one-finalizer concurrency and cooperative shutdown are in docs/evidence/m3-production-worker-final-acceptance.xml. Fourteen adversarial variants remained VERIFYING with no verification row. Focused units: 19 passed. Targeted Ruff, format and mypy passed. The harness emitted Starlette/AnyIO and pytest record_property/xunit2 warnings. Earlier failed evidence remains preserved, including correction of a wrong-source mutation that initially used the fixture's same SHA. Production trust is not provisioned in an operational host; intended DB is still 0031 vs local head 0035; backup restore/migration rehearsals are disposable only. No Nebius call, checkout execution, intended DB migration, external write or PR.2026-10-28 worker command-line startup and integration follow-up: added scripts/run_verification_worker.py as an explicit bounded process entry. No work runs without --run; execution requires a deployment-owned REPLAYFORGE_VERIFICATION_TRUST_PROVIDER module exporting provide_verification_trust(), worker DB settings and worker UUID. Missing trust returns exit 2 without DB startup; no key generation or fallback exists. Added startup-denial unit checks. Final focused command: uv run pytest -q tests/unit/test_verification_worker.py tests/unit/test_reproduction_handoff.py tests/unit/test_gate_signing.py -> 21 passed; Ruff, format check and targeted mypy over the CLI/worker/delivery passed. CLI no-run and missing-provider checks each returned exit 2. API/workbench/producer retained-delivery disposable command: uv run python -m scripts.test_postgres --pytest-target tests/integration/test_workbench_api.py --pytest-target tests/integration/test_produced_delivery.py --evidence-name m3-worker-status-workbench-api.xml --timeout-seconds 600 -> 7 passed, exit 0; one Starlette/AnyIO warning. No UI code changed. Detailed acceptance and synthetic envelope IDs: docs/evidence/m3-checkout-end-to-end-acceptance.md and docs/evidence/m3-production-worker-final-acceptance.xml. A production trust-provider module is still absent; this intentionally prevents a production deployment from starting until external signer/verifier identities are provisioned.Correction 2026-10-28: the bounded verification-worker CLI also rejects inherited GitHub, Nebius, Tavily, auth database/key, and operator bearer credentials before loading trust. The focused worker/reproduction/signing unit rerun is 22 passed (up from 21), Ruff/format/mypy remain passing. The production trust provider itself remains intentionally absent until external identities are provisioned.2026-10-28 production worker security matrix expansion: extended the existing complete four-phase fixture with signed EXISTING_SUITE receipt tampering and separately re-bound wrong image UUID, runtime configuration reference and workspace digest. Disposable PostgreSQL command uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --evidence-name m3-production-worker-security-matrix.xml --timeout-seconds 900 -> 26 passed, 0 failed. Eighteen adversarial variants leave the run VERIFYING with no verification row. Positive synthetic run 1be3c4e1-95e1-4007-9c7b-42b1010e4afe; v4 envelope sha256:2a8b14fd46c23b0e8fc1ddc81994b6aab1b9f59fb94b661c9b1f92cb81b80173; exact phase bindings and gate results are in docs/evidence/m3-production-worker-security-matrix.xml. Existing verification journal consent-lock race tests cover revocation/acceptance ordering separately. No live execution or provider call occurred.
+2026-10-28 deployment trust composition and live-readiness recheck: added `services/orchestrator/deployment_trust.py`, a strict trust-document loader that composes existing worker interfaces from operator-provisioned Ed25519 public anchors and phase bindings, plus an external signer adapter whose key ID/public identity must match the configured gate signer. It rejects incomplete/duplicate/unsupported/test-labeled/expired trust and does not generate keys or load private signing bytes. Added focused tests and a disposable PostgreSQL worker-startup test. `uv run pytest -q tests/unit/test_deployment_trust.py tests/unit/test_verification_worker.py` -> 21 passed. `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --evidence-name m3-deployment-trust-worker-startup.xml --timeout-seconds 900` -> 27 passed, 0 failed on disposable PostgreSQL 18.6. Targeted Ruff check, format check, and mypy passed. Evidence: `docs/evidence/m3-deployment-trust-worker-startup.xml`. Readiness: `uv run --no-env-file alembic heads` -> 0035 (head); intended DB remains 0031; recorded protected backup SHA256 rechecked in existing evidence, restore rehearsal remains disposable-only. The image-preparation CLI no-submit dry run returned NOT_RUN / DENY_REMOTE_ACTION_NOT_SELECTED and matched the fixed base/plan/installer and five wheel hashes; read-only journal history has only the prior failed OCI import and zero pytest-preparation attempts. Added exact trust and authorization checkpoints to `docs/evidence/m3-trust-provisioning-and-live-readiness.md`, `.env.example`, todo.md and the M3 acceptance report. No intended DB mutation, Nebius request, checkout execution, paid inference, repository write or PR. Production KMS signer and real collector/assessor identities remain unprovisioned; M3/M4 remain open.
+2026-10-28 deployment trust role-separation hardening and final rerun: tightened config validation so every gate-verifier key ID is disjoint from all collector and capability-assessor key IDs (not only the primary signer ID); added a targeted regression case for verifier/collector ID reuse. `uv run pytest -q tests/unit/test_deployment_trust.py tests/unit/test_verification_worker.py` -> 22 passed, exit 0. Disposable PostgreSQL command was rerun with an interactive secure password prompt: `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --evidence-name m3-deployment-trust-worker-startup-final.xml --timeout-seconds 900` -> 27 passed, 0 failed in 176.26 seconds, exit 0; 20 warnings are existing Starlette/AnyIO deprecation and pytest record_property/xunit2 compatibility warnings. Evidence: `docs/evidence/m3-deployment-trust-worker-startup-final.xml`. Ruff, format check, mypy and git diff --check passed. A first noninteractive harness attempt was interrupted before database setup because its secure password prompt had no TTY; the rerun created and cleaned the disposable resources successfully. No intended DB writes or provider calls.
+2026-10-28 trust-provisioning/live-readiness preflight: inspected the current contracts in `deployment_trust.py`, `verification_worker.py`, `ProductionGateSigner`, `ReceiptVerifier`, and `CapabilityVerifier`. The worker expects a deployment-owned trust provider and config, Ed25519 gate/receipt/assessor keys, four phase-specific image/config/runner bindings, and signer callback backed by an operator-provisioned KMS/HSM; no local app-generated software key is acceptable. Targeted configuration-name inspection found no worker trust config/provider/ID/role. A fail-closed real CLI startup attempt with `REPLAYFORGE_VERIFICATION_TRUST_PROVIDER=services.orchestrator.deployment_trust` returned exit 2 before DB startup because trust config and signer provider are absent. `Get-FileHash` rechecked the protected backup SHA256 `d7e326454eba0d4c5df577af4d07d0f6344ad71c690c84b350656d880ad9a434`; read-only intended DB query confirmed `rf_auth_local_d448de3d7a19`, role `rf_migrate_d448de3d7a19`, revision `0031`; `uv run --no-env-file alembic heads` -> `0035 (head)`. Disposable worker acceptance command rerun with the required interactive prompt and final evidence `m3-deployment-trust-worker-startup-final.xml` -> 27 passed, exit 0, 176.26s on disposable PostgreSQL 18.6 (20 upstream/pytest warnings). Image prep CLI dry-run -> NOT_RUN / DENY_REMOTE_ACTION_NOT_SELECTED. Read-only image journal query found one historical failed OCI attempt with valid hashes, no pytest prep attempt. Recomputed all five wheel hashes and exact base/request/installer bindings; request controls are network false, empty env, preserve_env false, disposable false, timeout 300s, 64 MiB cap. Evidence: `docs/evidence/m3-trust-live-preflight-20261028.json`. Updated M3 acceptance/readiness reports with two separate scoped approvals: intended DB migration 0031->0035 and five wheel upload POSTs plus one retained Nebius spawn. Neither operation was run. No production signer, collector or assessor identities are provisioned; M3/M4 remain incomplete.
+2026-10-28 preflight correction: direct read-only catalog query found no dedicated verification-worker login role in `rf_auth_local_d448de3d7a19`; only the internal PostgreSQL autovacuum worker role matched the role-name filter. The existing `.env` owner DSN is named `REPLAYFORGE_AUTH_SETUP_MIGRATION_DATABASE_URL`, while `migrations/env.py` reads `REPLAYFORGE_MIGRATION_DATABASE_URL` then falls back to `DATABASE_URL`. Updated the operator runbook to map the owner DSN only in an isolated child PowerShell process and remove the fallback variable, preventing accidental application-role migration. Evidence updated in `docs/evidence/m3-trust-live-preflight-20261028.json`; intended DB remains read-only at 0031.
+2026-10-28 trust role identity hardening: inspection found that disjoint key IDs alone would allow the same Ed25519 public key material to be assigned under separate IDs across signer, collector and assessor roles. `services/orchestrator/deployment_trust.py` now compares canonical raw Ed25519 public key bytes across trust roles and rejects overlap; added verifier/collector and collector/assessor alias negative cases. `uv run pytest -q tests/unit/test_deployment_trust.py tests/unit/test_verification_worker.py` -> 24 passed. Ruff check/format and targeted mypy passed; the formatter's first check correctly requested reformatting, then the formatted files passed. This closes local trust-role aliasing but supplies no production identities. Updated the M3 acceptance/readiness reports and tracker. No DB/provider operations.
+2026-10-28 final trust-loader integration rerun after public-key-material alias checks: `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --evidence-name m3-deployment-trust-worker-startup-key-isolation.xml --timeout-seconds 900` -> 27 passed, 0 failed in 180.15 seconds, exit 0, disposable PostgreSQL 18.6; the test fixture migrated its disposable database through Alembic head. Twenty warnings were existing Starlette/AnyIO and pytest record_property/xunit2 compatibility warnings. Evidence: `docs/evidence/m3-deployment-trust-worker-startup-key-isolation.xml`. This validates current code with synthetic-only keys; it still does not provision production trust or constitute a restore-based migration rehearsal.
+2026-10-28 restored-backup migration rehearsal: rehashed the protected PostgreSQL custom archive (SHA256 matched `d7e326454eba0d4c5df577af4d07d0f6344ad71c690c84b350656d880ad9a434`), restored it as the migration owner into disposable database `rf_rehearse_m3_7363a511cf3c456b921c5313d5c69218`, verified restored revision 0031, source-matching image-import attempt/event/baseline-action counts (1/3/0), and valid event hashes. Ran `uv run --no-env-file alembic upgrade 0035` with `REPLAYFORGE_MIGRATION_DATABASE_URL` explicitly mapped to a SQLAlchemy URL for the clone and both migration/app fallback DSNs removed. Result: exit 0, revision 0035, counts unchanged, image-event hashes valid; disposable database was dropped. First rehearsal attempt restored correctly but passed libpq conninfo format to Alembic; that failure JSON was preserved, wrapper corrected to SQLAlchemy URL, and the successful rerun was recorded in `docs/evidence/m3-disposable-0031-to-0035-migration-rehearsal-attempt2.json`. Intended DB remains 0031 and was queried read-only. No trust role, external signer, Nebius request or checkout execution was provisioned/performed.2026-10-28 M4 safe evaluation accounting and demo preparation: added `services/runner/benchmark_evaluation.py`, bounded declarative CLI `scripts/report_m4_evaluation.py`, and inventory `benchmarks/m4-evaluation-input.json`. `uv run python scripts/report_m4_evaluation.py` exited 0 and wrote `docs/evidence/m4-evaluation-status.json`: one case available but unexecuted, three unavailable, zero attempts, zero live attempts; output is labeled UNAUTHENTICATED_AGGREGATE and rates remain null. Added unit coverage and a publication-scope negative test for edits to the regression test. `uv run pytest -q tests/unit/test_benchmark_evaluation.py tests/unit/test_publication_patch.py -k "benchmark or publication_rejects_candidate_that_edits_regression_test" --junitxml=docs/evidence/m4-benchmark-evaluation-unit.xml` -> 8 passed, 16 deselected, exit 0. Ruff, format and targeted mypy passed. Added docs/evidence/m4-evaluation-status.md and docs/submission/demo-narration.md; updated docs/evaluation.md and M3 acceptance status. No fixture code, cloud operation, paid inference, GitHub write, or intended DB mutation occurred. M3/M4 remain open; workbench benchmark display, available runtime, missing fixtures/holdouts, actual trusted checkout journey and actual approved PR remain outstanding.
+2026-10-28 final hackathon submission execution: reran `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --evidence-name m3-final-demo-four-phase-20261028.xml --timeout-seconds 600` -> 27 passed, exit 0, disposable PostgreSQL 18.6. The positive persisted four-phase run used synthetic test-only trust, derived seven PASS gates, signed/revalidated envelope sha256:e02873ad16d3056658df148e51c80ce95830ee281de6beccef217a77f90272b3, and exactly-once VERIFIED; other cases denied adversarial evidence. `uv run python -m scripts.test_postgres --web --timeout-seconds 600` -> 14 passed, exit 0; disposable database, actual local API intake/status/cancel, Next.js and Playwright. Initial run exposed six stale browser mocks missing `/executions`; added valid empty phase responses, six focused cases passed, full suite reran clean. Added validated unauthenticated evaluation panel at `/evaluation`; desktop/mobile screenshots retained. Exact approval DB tests 9 passed; authenticated review browser 2 passed; mocked GitHub uncertain-response/idempotency contract 1 passed, no real write. Evaluation plus regression-test scope tests 8 passed/16 deselected. Build, lint, typecheck, focused Ruff/format/mypy and diff check pass. Read-only repository metadata confirmed public repo but no license. Redacted scan across 1,034 source files found zero complete private-key/token patterns; root .env untracked and ignored. Added submission checklist, limitations, updated README/trackers and narration. No fixture source executed, no Nebius operation/paid inference, intended DB migration, deployment, license selection, video publication or GitHub write occurred. M3/M4 and submission readiness remain open pending operator trust/runtime, genuine live run, license choice, hosted demo and video.
+
+2026-10-28 M3/M4 critical-path continuation: benchmark report v2 now preserves trace IDs and attempt-level measurements/error categories for every supplied evaluation attempt; the panel renders those fields without upgrading the unauthenticated authority label. Inventory remains 1 available, 3 unavailable, 0 attempts; rates and costs stay null. TDD red run was 6 failed/3 passed for the missing trace contract; fixed run `uv run pytest -q tests/unit/test_benchmark_evaluation.py --junitxml=docs/evidence/m4-evaluation-trace-accounting-20261028.xml` -> 9 passed. Focused Playwright initial exact-text assertion failed because trace text shares a `<code>` node split by `<br>`; changed to assert the accessible row, then 2/2 passed. `uv run python -m scripts.test_postgres --web --timeout-seconds 900` -> 15 passed on disposable PostgreSQL, evidence `docs/evidence/m4-critical-path-web-20261028.xml`. Requested local security matrix `uv run pytest -q tests/contract/test_tavily.py tests/unit/test_research_policy.py tests/unit/test_patch_admission.py tests/unit/test_publication_patch.py tests/unit/test_confinement.py tests/unit/test_runner_admission.py tests/unit/test_repository_scope.py tests/contract/test_workspace_measurement.py --junitxml=docs/evidence/m4-security-matrix-20261028.xml` -> 280 passed. Disposable DB approval/publication/research integration command covering `test_approval_journal.py`, `test_publication.py`, and `test_research_broker.py` -> 45 passed at `docs/evidence/m4-critical-security-integration-20261028.xml`. `npm run lint`, `npm run typecheck`, `npm run build`, Ruff, format, and targeted mypy passed. Fresh read-only M3 recheck: protected backup SHA256 unchanged, intended DB revision 0031 as migration owner, local Alembic head 0035. No fixture code, production trust provisioning, migration, Nebius/API paid request, inference call, or GitHub write occurred; M3/M4 remain open.
+Additional safe fixture evaluation check on 2026-10-28: `uv run python -m scripts.check_checkout` read only the retained M2 report/triage/patch artifacts and returned `M2_FIXTURE_ACCEPTED`, no failed checks, `can_authorize_execution=false`, `can_authorize_verification=false`; retained output `docs/evidence/m4-checkout-fixture-static-check-20261028.json`. No fixture source or oracle was executed/read; M4 attempts remain zero. The focused browser follow-up displayed trace, PATCH_SCOPE category, TEST_TRANSPORT origin, synthetic estimated cost and latency; 2 passed at `docs/evidence/m4-evaluation-trace-panel-20261028.xml`.
+2026-10-28 M3 operator-readiness recheck: read-only migration-owner query verified intended DB `rf_auth_local_d448de3d7a19` at 0031; local Alembic head 0035; protected backup was rehashed and still matches `d7e326454eba0d4c5df577af4d07d0f6344ad71c690c84b350656d880ad9a434`. Read-only role catalog inspection confirmed dedicated `rf_verification_worker_d448de3d7a19` is absent. Fresh `rf_image_journal_writer` read-only reconciliation found only failed OCI attempt `dfef78f7-c4a6-420f-b279-85e7853f4e49` / operation `01a17900-0b82-7006-9584-77d718afd5fa`, valid event hashes, and zero matching pytest prep attempts. All five wheel hashes and lengths matched the manifest. A representative synthetic v4 canonical signed payload measured 7,648 bytes. Official KMS documentation review: Google Cloud KMS SOFTWARE supports raw Ed25519 with a documented 64 KiB request bound; the reviewed HSM matrix excludes Ed25519; AWS KMS direct message limit is 4,096 bytes. No provider identity/key was provisioned or called. Prepared non-deployable public trust template `docs/evidence/m3-verification-trust.production.template.json` and non-secret post-0035 grant script `docs/evidence/m3-verification-worker-grants.sql`. Code inspection found startup demanded table-wide UPDATE; changed it to exact column-level checks and adjusted existing disposable startup test to grant only those columns and restore harness defaults in `finally`. First red run exposed `VERIFICATION_WORKER_DATABASE_ROLE_DENIED`; it also exposed test-only grant leakage across the module, corrected before green. Green command `uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --evidence-name m3-worker-column-grants-green.xml --timeout-seconds 900` -> 27 passed, 0 failed, 201.58s on disposable PostgreSQL 18.6. Focused Ruff check, Ruff format check, and targeted mypy passed. Full analysis in `docs/evidence/m3-trust-provisioning-and-live-readiness.md` and `docs/evidence/m3-checkout-end-to-end-acceptance.md`. No intended DB writes, KMS setup, Nebius call, paid inference, checkout execution, external write or PR; M3/M4 remain incomplete.
+2026-10-29 submission/migration readiness: backup SHA256 revalidated as d7e326454eba0d4c5df577af4d07d0f6344ad71c690c84b350656d880ad9a434 (127,279 bytes); intended DB read-only revision 0031, local head 0036, migration owner rf_migrate_d448de3d7a19 (non-superuser, 48 public tables). Full disposable restore and 0031->0036 upgrade passed with SET ROLE/effective user rf_migrate_d448de3d7a19; 1 image import attempt and 3 events remained, both v5 verification envelope columns existed, and the uniquely named disposable DB was dropped. A first admin-run clone also upgraded successfully; cleanup initially failed with no password in the drop subprocess, the exact clone was identified and dropped, then the migration-owner rehearsal passed. No intended DB mutation. Read-only Azure inventory found no ReplayForge host/Key Vault/identity/DB endpoint. Added operator config review at docs/evidence/azure-v5-production-operator-configuration.md; no Azure writes or Nebius submissions. Fresh M4 inventory remains 1 available/3 unavailable/0 attempts/0 live. `uv run python -m scripts.check_checkout` returned M2_FIXTURE_ACCEPTED with no execution/verification authority. Visual QA found the old mobile evaluation table clipped columns; changed the panel to labeled mobile cards and added responsive browser assertions. First Playwright run used a stale production bundle; after `npm run build`, the first mock route did not reach the page and exact text matching ignored the new labels. Replaced the test transport fixture with a deterministic pre-navigation fetch stub and row-scoped assertions. `npm test -- tests/evaluation.spec.ts` -> 2 passed. Fresh `npm run build`, `npm run lint`, and `npm run typecheck` passed. Captures refreshed at docs/evidence/m4-evaluation-status-desktop.png (1280x988) and mobile (390x1548); JUnit docs/evidence/m4-evaluation-responsive-20261029.xml. No checkout execution, cloud signing, intended migration, provider charge, PR, or live gates. M3/M4 remain incomplete.
+2026-10-29 migration rehearsal correction: an intermediate disposable restore attempt to transfer all postgres-owned objects using `REASSIGN OWNED` was rejected because system objects are not transferable; that clone was dropped. The successful rehearsal used `pg_restore --no-owner --role=rf_migrate_d448de3d7a19`, verified all 48 public tables belonged to the migration role, and then ran Alembic under that effective role.
+2026-10-29 final submission preflight: `uv run python -m scripts.check_checkout` -> `M2_FIXTURE_ACCEPTED`, no failed static checks, both execution authorization flags false. `uv run python scripts/report_m4_evaluation.py` -> 1 available, 3 unavailable, 0 attempted, no rates. In `apps/web`: `npm run lint` exit 0; `npm run typecheck` exit 0; `npm run build` exit 0; `npm test -- tests/evaluation.spec.ts` -> 2 passed. `uv run pytest -q tests/unit/test_model_dispatch.py tests/unit/test_nebius.py` -> 32 passed. `uv run python -m scripts.test_postgres --web --evidence-name m5-final-api-workbench-20261029.xml --timeout-seconds 900` -> 15 Playwright checks passed in 25.5 seconds on a task-owned disposable PostgreSQL database with loopback API; captured JUnit `docs/evidence/m5-final-api-workbench-20261029.xml`, SHA256 `34be4b3a2d08ad99fe2d3100ac9a270b12a8c240fbf58c209b781c2d8addfc65`. The disposable database/roles and API/web processes were cleaned up. `uv run alembic heads` -> `0036 (head)`; intended DB remains 0031 and was not touched. `git diff --check` exit 0 with only line-ending normalization warnings. Provider config was checked offline without printing its key; no live inference or other provider call was made. Read-only GitHub metadata confirmed public `Idk507/ReplayForge`, default branch `main`, README available, root LICENSE 404. Local dirty branch is `codex/m2-checkout-closure` at `977197bdef3f896a5f53295e8fc6b9a09db97cf5`; nothing was pushed. `.env` and local private PEM are ignored and not tracked. Added copy-ready Devpost draft, owner license-selection instructions, timed narration and exact one-call inference checkpoint. Submission remains incomplete pending public demo/test URL, owner license selection, reviewed source publication, public video, operator tool feedback and scoped inference approval. M3/M4 remain open.
+
+2026-10-29 final repository exposure recheck: a read-only GitHub tree listing for public `main` contained `.env.example` only, no PEM/private-key filename, and no root LICENSE; previous metadata/file reads showed README available and root LICENSE absent. Local `.env` and `replayforge-ai.2026-10-23.private-key.pem` are ignored and untracked. A fresh exact-value scan over 1,151 tracked/nonignored files against sensitive values parsed from protected `.env` and process environment found 0 matches; raw values were never emitted. Evidence: `docs/evidence/m5-secret-exposure-check-20261029.json`. This scan is exact-value only, not a full entropy/pattern secret audit. Correction to the prior preflight wording: read-only GitHub/API and official-web requests did occur; no Nebius Token Factory inference request or Nebius sandbox operation occurred, and no external write was made.
+2026-10-29 final scan after submission-document edits: exact-value secret scan covered 1,152 tracked/nonignored local files and found 0 matches to sensitive values from protected `.env`/process environment; `.env` and local PEM remain ignored/untracked. Evidence: `docs/evidence/m5-secret-exposure-final-20261029.json`. This is not a general entropy/signature scan.
+
+### Public submission release-candidate preparation — 2026-10-29
+
+- `git ls-remote origin refs/heads/main` returned `6404fd6c0c3a5df3973238fdecc5ca90d9a5a112`. The original workspace remained on `codex/m2-checkout-closure` at `977197bdef3f896a5f53295e8fc6b9a09db97cf5`; it was nine commits behind, with no staged changes.
+- Created a separate worktree at `C:\Users\dhanu\Downloads\ReplayForge-public-release-candidate`, branch `codex/public-submission-release`, based on current public `main`. Applied the reviewed tracked changes and copied only application/source, migrations, tests, benchmark inventory, verification spec and submission docs. Kept local operational evidence and private prompts out of the new changes.
+- Removed the unrelated Kiro mockup, generated Python bytecode and copied checkout fixture from the candidate; the standalone fixture remains outside that candidate. Root `LICENSE.proposed` is review-only and was not included.
+- Local candidate commit: `7eff51d758aee783c1c527844d94849abaea8bb9` (158 files changed; 15,247 insertions, 554 deletions); parent is the fetched public `main`. `git diff HEAD^ HEAD --check` passed; candidate worktree is clean and 0 commits behind / 1 ahead. No tests were rerun during release packaging; the prior accepted focused builds and tests remain the verification evidence.
+- Exact-value secret scan loaded 34 protected values without displaying them and scanned 925 candidate tracked files; 0 matches. This is not a general entropy scan. The candidate contains no `.env`, PEM, key file, local trust file, or `LICENSE.proposed`.
+- Downloaded the official Apache-2.0 text to local `LICENSE.proposed` for operator review. Apache-2.0 is recommended, but ownership/copyright approval is pending; no root `LICENSE` was selected or published.
+- No GitHub push, cloud deployment, paid inference, video upload, Devpost submission, intended-database migration, or Nebius operation was performed. Remaining external actions are recorded in `docs/submission/hackathon-submission-checklist.md`.
+## 2026-10-29 — Owner-approved Apache-2.0 release license
+
+- Added the official, unmodified Apache-2.0 text as root `LICENSE` in the original workspace and curated release worktree. Official source comparison SHA-256: `CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30`.
+- Added copyright attribution in `NOTICE`, identified Apache-2.0 in README and Python package metadata, and configured root LICENSE as `-text` to preserve exact bytes on Windows checkouts. Corrected submission status to distinguish local approval from public GitHub state.
+- Checks: official-license byte comparison passed; `uv build --offline --out-dir C:\Users\dhanu\Downloads\ReplayForge-license-build-check` passed; wheel and sdist both contain LICENSE with the official SHA and contain NOTICE; `git diff HEAD^ HEAD --check` passed.
+- Exact credential-value scan: 34 protected credential payloads checked against 922 tracked/nonignored release files; zero matches. This is not a general entropy scan.
+- Local release follow-up commit: `ce9f8cfa1ea2c8c04d460876ed923c9e95e24eed`, parent `7eff51d758aee783c1c527844d94849abaea8bb9`; clean branch `codex/public-submission-release`, two commits ahead of `origin/main`. No push, deployment, or public submission performed. The parent commit remains immutable and does not itself contain LICENSE.
+## 2026-10-29 — Public release publication
+
+- Owner-authorized fast-forward published the curated source release to GitHub `main`. Release/license commit: `ce9f8cfa1ea2c8c04d460876ed923c9e95e24eed` (parent `7eff51d758aee783c1c527844d94849abaea8bb9`). Follow-up documentation/tracker commits: `9764f7466aa3013b8febafe701e37cf47dd7f079` and `c5bb05fd84f7c76456168cf68c50ff06e6fe2270`.
+- `git fetch origin main` confirmed `origin/main` equals `c5bb05fd84f7c76456168cf68c50ff06e6fe2270`; release worktree clean. GitHub license API confirms root `LICENSE`, SPDX `Apache-2.0` at https://github.com/Idk507/ReplayForge/blob/main/LICENSE.
+- No deployment, paid provider call, checkout PR, or Devpost submission was performed. Public demo URL and sub-three-minute video remain outstanding.

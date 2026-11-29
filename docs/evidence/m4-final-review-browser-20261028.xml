@@ -1,0 +1,8 @@
+<testsuites id="" name="" tests="2" failures="0" skipped="0" errors="0" time="6.899292">
+<testsuite name="review.spec.ts" timestamp="2026-10-28T15:41:31.120Z" hostname="" tests="2" failures="0" skipped="0" time="2.77" errors="0">
+<testcase name="synthetic exact review, tampered hash=false" classname="review.spec.ts" time="1.729">
+</testcase>
+<testcase name="synthetic exact review, tampered hash=true" classname="review.spec.ts" time="1.041">
+</testcase>
+</testsuite>
+</testsuites>

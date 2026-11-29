@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="12" time="13.722" timestamp="2026-10-26T21:36:26.717802+05:30" hostname="dhanu"><testcase classname="tests.integration.test_image_import_journal" name="test_uncertain_submission_is_sticky_across_restart" time="1.349" /><testcase classname="tests.integration.test_image_import_journal" name="test_provider_rejection_is_durable_and_does_not_retry" time="0.462" /><testcase classname="tests.integration.test_image_import_journal" name="test_operation_and_terminal_result_recover_exact_binding" time="0.696" /><testcase classname="tests.integration.test_image_import_journal" name="test_wrong_operation_and_wrong_result_binding_are_rejected" time="0.242" /><testcase classname="tests.integration.test_image_import_journal" name="test_event_corruption_is_detected_on_recovery" time="0.450" /><testcase classname="tests.integration.test_image_import_journal" name="test_runtime_role_cannot_rewrite_import_identity_or_event_history" time="0.345" /><testcase classname="tests.integration.test_image_import_journal" name="test_importer_callbacks_recover_operation_and_result[asyncio]" time="0.743" /><testcase classname="tests.integration.test_image_import_journal" name="test_operator_controller_recovers_pending_operation_with_get_only[asyncio]" time="0.529" /><testcase classname="tests.integration.test_image_import_journal" name="test_operator_controller_never_reposts_uncertain_attempt[asyncio]" time="0.267"><failure message="AssertionError: assert 'PENDING' == 'SUBMISSION_UNKNOWN'&#10;  &#10;  - SUBMISSION_UNKNOWN&#10;  + PENDING">store = &lt;services.persistence.store.Store object at 0x0000014D1450FAD0&gt;
+
+    @pytest.mark.anyio
+    async def test_operator_controller_never_reposts_uncertain_attempt(
+        store: Store,
+    ) -&gt; None:
+        original_plan = plan()
+        attempts = 0
+    
+        async def uncertain_provider(request: httpx.Request) -&gt; httpx.Response:
+            nonlocal attempts
+            attempts += 1
+            raise httpx.ConnectTimeout("secret=not-recorded")
+    
+        config = ImageImportConfig(
+            api_key="test-key-never-used-on-network", project_id=PROJECT
+        )
+        first = ImageImportController(
+            store, config, transport=httpx.MockTransport(uncertain_provider)
+        )
+        report = await first.run(original_plan, allow_live=True)
+&gt;       assert report.status == "SUBMISSION_UNKNOWN"
+E       AssertionError: assert 'PENDING' == 'SUBMISSION_UNKNOWN'
+E         
+E         - SUBMISSION_UNKNOWN
+E         + PENDING
+
+tests\integration\test_image_import_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_patched_materialization" name="test_candidate_and_clean_intents_are_distinct_sticky_and_fresh" time="2.762" /><testcase classname="tests.integration.test_patched_materialization" name="test_patched_materialization_rejects_stale_patch_before_intent" time="1.464" /><testcase classname="tests.integration.test_patched_materialization" name="test_remote_candidate_materialization_is_one_shot_and_recoverable" time="2.288" /></testsuite></testsuites>

@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="17" time="1.804" timestamp="2026-10-26T21:50:58.879089+05:30" hostname="dhanu"><testcase classname="tests.unit.test_image_import_controller" name="test_invalid_poll_policy_never_touches_database_or_provider[asyncio-options0]" time="0.005"><failure message="services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE">options = {'max_polls': 0}
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "options",
+        [
+            {"max_polls": 0},
+            {"max_polls": 1.5},
+            {"max_polls": True},
+            {"timeout_seconds": 0},
+            {"poll_interval_seconds": float("nan")},
+        ],
+    )
+    async def test_invalid_poll_policy_never_touches_database_or_provider(options) -&gt; None:
+        requests = []
+    
+        async def handler(request: httpx.Request) -&gt; httpx.Response:
+            requests.append(request.method)
+            return httpx.Response(500, request=request)
+    
+        controller = ImageImportController(
+            Store("deliberately-invalid-dsn"),
+            config(),
+            transport=httpx.MockTransport(handler),
+        )
+        with pytest.raises(RunnerError, match="S_POLICY_DENIED"):
+&gt;           await controller.run(plan(), allow_live=True, **options)
+
+tests\unit\test_image_import_controller.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\runner\image_import_controller.py:95: in run
+    existing = self._existing(journal)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+services\runner\image_import_controller.py:165: in _existing
+    return journal.history()
+           ^^^^^^^^^^^^^^^^^
+services\persistence\image_imports.py:304: in history
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000014B6F1B7D10&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.unit.test_image_import_controller" name="test_invalid_poll_policy_never_touches_database_or_provider[asyncio-options1]" time="0.004"><failure message="services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE">options = {'max_polls': 1.5}
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "options",
+        [
+            {"max_polls": 0},
+            {"max_polls": 1.5},
+            {"max_polls": True},
+            {"timeout_seconds": 0},
+            {"poll_interval_seconds": float("nan")},
+        ],
+    )
+    async def test_invalid_poll_policy_never_touches_database_or_provider(options) -&gt; None:
+        requests = []
+    
+        async def handler(request: httpx.Request) -&gt; httpx.Response:
+            requests.append(request.method)
+            return httpx.Response(500, request=request)
+    
+        controller = ImageImportController(
+            Store("deliberately-invalid-dsn"),
+            config(),
+            transport=httpx.MockTransport(handler),
+        )
+        with pytest.raises(RunnerError, match="S_POLICY_DENIED"):
+&gt;           await controller.run(plan(), allow_live=True, **options)
+
+tests\unit\test_image_import_controller.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\runner\image_import_controller.py:95: in run
+    existing = self._existing(journal)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+services\runner\image_import_controller.py:165: in _existing
+    return journal.history()
+           ^^^^^^^^^^^^^^^^^
+services\persistence\image_imports.py:304: in history
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000014B6F1DC7D0&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.unit.test_image_import_controller" name="test_invalid_poll_policy_never_touches_database_or_provider[asyncio-options2]" time="0.003"><failure message="services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE">options = {'max_polls': True}
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "options",
+        [
+            {"max_polls": 0},
+            {"max_polls": 1.5},
+            {"max_polls": True},
+            {"timeout_seconds": 0},
+            {"poll_interval_seconds": float("nan")},
+        ],
+    )
+    async def test_invalid_poll_policy_never_touches_database_or_provider(options) -&gt; None:
+        requests = []
+    
+        async def handler(request: httpx.Request) -&gt; httpx.Response:
+            requests.append(request.method)
+            return httpx.Response(500, request=request)
+    
+        controller = ImageImportController(
+            Store("deliberately-invalid-dsn"),
+            config(),
+            transport=httpx.MockTransport(handler),
+        )
+        with pytest.raises(RunnerError, match="S_POLICY_DENIED"):
+&gt;           await controller.run(plan(), allow_live=True, **options)
+
+tests\unit\test_image_import_controller.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\runner\image_import_controller.py:95: in run
+    existing = self._existing(journal)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+services\runner\image_import_controller.py:165: in _existing
+    return journal.history()
+           ^^^^^^^^^^^^^^^^^
+services\persistence\image_imports.py:304: in history
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000014B6F1DE540&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.unit.test_image_import_controller" name="test_invalid_poll_policy_never_touches_database_or_provider[asyncio-options3]" time="0.003"><failure message="services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE">options = {'timeout_seconds': 0}
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "options",
+        [
+            {"max_polls": 0},
+            {"max_polls": 1.5},
+            {"max_polls": True},
+            {"timeout_seconds": 0},
+            {"poll_interval_seconds": float("nan")},
+        ],
+    )
+    async def test_invalid_poll_policy_never_touches_database_or_provider(options) -&gt; None:
+        requests = []
+    
+        async def handler(request: httpx.Request) -&gt; httpx.Response:
+            requests.append(request.method)
+            return httpx.Response(500, request=request)
+    
+        controller = ImageImportController(
+            Store("deliberately-invalid-dsn"),
+            config(),
+            transport=httpx.MockTransport(handler),
+        )
+        with pytest.raises(RunnerError, match="S_POLICY_DENIED"):
+&gt;           await controller.run(plan(), allow_live=True, **options)
+
+tests\unit\test_image_import_controller.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\runner\image_import_controller.py:95: in run
+    existing = self._existing(journal)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+services\runner\image_import_controller.py:165: in _existing
+    return journal.history()
+           ^^^^^^^^^^^^^^^^^
+services\persistence\image_imports.py:304: in history
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000014B6F1DF320&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.unit.test_image_import_controller" name="test_invalid_poll_policy_never_touches_database_or_provider[asyncio-options4]" time="0.003"><failure message="services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE">options = {'poll_interval_seconds': nan}
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "options",
+        [
+            {"max_polls": 0},
+            {"max_polls": 1.5},
+            {"max_polls": True},
+            {"timeout_seconds": 0},
+            {"poll_interval_seconds": float("nan")},
+        ],
+    )
+    async def test_invalid_poll_policy_never_touches_database_or_provider(options) -&gt; None:
+        requests = []
+    
+        async def handler(request: httpx.Request) -&gt; httpx.Response:
+            requests.append(request.method)
+            return httpx.Response(500, request=request)
+    
+        controller = ImageImportController(
+            Store("deliberately-invalid-dsn"),
+            config(),
+            transport=httpx.MockTransport(handler),
+        )
+        with pytest.raises(RunnerError, match="S_POLICY_DENIED"):
+&gt;           await controller.run(plan(), allow_live=True, **options)
+
+tests\unit\test_image_import_controller.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\runner\image_import_controller.py:95: in run
+    existing = self._existing(journal)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+services\runner\image_import_controller.py:165: in _existing
+    return journal.history()
+           ^^^^^^^^^^^^^^^^^
+services\persistence\image_imports.py:304: in history
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000014B6F1DED80&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_UNAVAILABLE
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.unit.test_one_shot_image_import" name="test_live_use_requires_explicit_opt_in[asyncio]" time="0.003" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_post_is_claimed_once_and_operation_is_retained_before_poll[asyncio]" time="0.006" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_http_rejection_is_redacted_and_never_retried[asyncio]" time="0.008" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_uncertain_transport_failure_is_sticky_and_not_retried[asyncio]" time="0.007" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_journal_failure_after_201_does_not_repeat_post[asyncio]" time="0.003" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_invalid_reference_denied_before_durable_claim_or_network[asyncio]" time="0.003" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_journal_project_and_request_are_checked_before_post[asyncio]" time="0.002" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_poll_only_accepts_the_durably_known_operation[asyncio]" time="0.004" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_restored_known_operation_polls_without_resubmitting[asyncio]" time="0.004" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_polling_is_bounded_and_terminal_provider_failure_is_retained[asyncio]" time="0.005"><failure message="AttributeError: 'ImageImportResult' object has no attribute 'failure_code'">@pytest.mark.anyio
+    async def test_polling_is_bounded_and_terminal_provider_failure_is_retained() -&gt; None:
+        operation = uuid4()
+        requests = 0
+    
+        async def pending_handler(request: httpx.Request) -&gt; httpx.Response:
+            nonlocal requests
+            requests += 1
+            return response(
+                request,
+                {
+                    "uuid": str(operation),
+                    "kind": "image_import",
+                    "status": "EXECUTING",
+                    "result": None,
+                },
+            )
+    
+        async with OneShotNebiusImageImporter(
+            config(),
+            transport=httpx.MockTransport(pending_handler),
+            known_operation=operation,
+            known_request_hash=plan().request_digest(),
+        ) as importer:
+            with pytest.raises(RunnerError, match="S_MATERIALIZATION_PENDING"):
+                await importer.wait(
+                    operation,
+                    journal=memory_journal(
+                        request_digest=plan().request_digest(),
+                        known_operation=operation,
+                        diagnostic=lambda _: pytest.fail("unexpected diagnostic"),
+                    ),
+                    max_polls=3,
+                    timeout_seconds=5,
+                    poll_interval_seconds=0,
+                )
+        assert requests == 3
+    
+        async def failed_handler(request: httpx.Request) -&gt; httpx.Response:
+            return response(
+                request,
+                {
+                    "uuid": str(operation),
+                    "kind": "image_import",
+                    "status": "FAILED",
+                    "error": "RuntimeError('registry HTTP 404; password=must-not-leak')",
+                    "result": None,
+                },
+            )
+    
+        async with OneShotNebiusImageImporter(
+            config(),
+            transport=httpx.MockTransport(failed_handler),
+            known_operation=operation,
+            known_request_hash=plan().request_digest(),
+        ) as importer:
+            result = await importer.wait(
+                operation,
+                journal=memory_journal(
+                    request_digest=plan().request_digest(),
+                    known_operation=operation,
+                    diagnostic=lambda _: pytest.fail(
+                        "terminal result is not transport error"
+                    ),
+                ),
+                poll_interval_seconds=0,
+            )
+        assert result.status == "FAILED" and result.image_uuid is None
+&gt;       assert result.failure_code == "REGISTRY_HTTP_ERROR"
+               ^^^^^^^^^^^^^^^^^^^
+
+tests\unit\test_one_shot_image_import.py:465: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = ImageImportResult(operation_id=UUID('b2699d1a-9ef5-4554-9583-1b6a90e16326'), request_sha256='68c580d81cd4a069d479960fb...FAILED', image_uuid=None, observed_at=datetime.datetime(2026, 10, 26, 16, 21, 0, 520157, tzinfo=datetime.timezone.utc))
+item = 'failure_code'
+
+    def __getattr__(self, item: str) -&gt; Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+&gt;                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'ImageImportResult' object has no attribute 'failure_code'
+
+.venv\Lib\site-packages\pydantic\main.py:1026: AttributeError</failure></testcase><testcase classname="tests.unit.test_one_shot_image_import" name="test_import_plan_requires_digest_pinned_noncredentialed_oci_reference" time="0.001" /><testcase classname="tests.unit.test_one_shot_image_import" name="test_sdk_digest_parser_also_derives_a_target_tag_from_digest" time="0.001" /></testsuite></testsuites>

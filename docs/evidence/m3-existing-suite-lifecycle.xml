@@ -1,0 +1,2272 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="21" skipped="0" tests="37" time="91.197" timestamp="2026-10-28T08:18:08.679775+05:30" hostname="dhanu"><testcase classname="tests.integration.test_replay_dispatch" name="test_submit_once_and_restart_discovers_known_operation[CANDIDATE]" time="3.057"><failure message="services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+phase = 'CANDIDATE'
+
+    @pytest.mark.parametrize("phase", ["CANDIDATE", "CLEAN_REPLAY"])
+    def test_submit_once_and_restart_discovers_known_operation(store, phase):
+        lease, owner, run, actions, _, sign, verifier, backend = inputs(store)
+&gt;       first = dispatch_replay(
+            store,
+            lease,
+            owner,
+            phase,
+            sign(),
+            verifier,
+            backend,
+            expected_version=run.version,
+        )
+
+tests\integration\test_replay_dispatch.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+lease = Lease(run_id=UUID('d2ee7918-839b-4a0a-91df-a1128b75daff'), worker_id=UUID('7c7c0353-bd05-40f0-a8c3-769539293444'), tok...5bf4'), leased_until=datetime.datetime(2026, 10, 28, 8, 18, 41, 741016, tzinfo=zoneinfo.ZoneInfo(key='Asia/Calcutta')))
+owner = UUID('c8d4ab21-90c1-4918-bb30-27219fefd75d'), phase = 'CANDIDATE'
+attestation = CapabilityAttestation(purpose='replayforge.runner-capabilities.v1', algorithm='Ed25519', key_id='test', payload=Runner...000, memory_bytes=536870912, pids=64, wall_seconds=60, writable_bytes=67108864, output_bytes=131072, file_count=1024)))
+verifier = &lt;services.runner.admission.CapabilityVerifier object at 0x000002988B61D040&gt;
+backend = &lt;test_replay_dispatch.FakeBackend object at 0x000002988EF156A0&gt;
+
+    def dispatch_replay(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        phase: Phase,
+        attestation: CapabilityAttestation,
+        verifier: CapabilityVerifier,
+        backend: PreparedTestBackend,
+        *,
+        expected_version: int,
+        allow_live: bool = False,
+    ) -&gt; DispatchResult:
+        """Claim before I/O; never retry an uncertain or already attempted submission.
+    
+        Explicit live authorization is necessary but cannot waive admission. The
+        backend is a trusted deployment dependency, never passed by browser/model.
+        No HTTP client, credentials, local execution or automatic adapter discovery.
+        """
+        if (
+            phase not in {"CANDIDATE", "EXISTING_SUITE", "CLEAN_REPLAY"}
+            or type(expected_version) is not int
+        ):
+            raise StoreError("REPLAY_DISPATCH_INVALID")
+        if backend.origin not in {"TEST_TRANSPORT", "REMOTE_SERVICE"}:
+            raise StoreError("REPLAY_BACKEND_INVALID")
+        if backend.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("REPLAY_LIVE_NOT_AUTHORIZED")
+        actions = ReplayJournal(store).load(lease.run_id, owner)
+        plan = {
+            "CANDIDATE": actions.candidate_plan,
+            "EXISTING_SUITE": actions.suite_plan,
+            "CLEAN_REPLAY": actions.clean_plan,
+        }[phase]
+        execution_id = {
+            "CANDIDATE": actions.candidate_execution_id,
+            "EXISTING_SUITE": actions.suite_execution_id,
+            "CLEAN_REPLAY": actions.clean_execution_id,
+        }[phase]
+        if plan is None or execution_id is None:
+            raise StoreError("REPLAY_SUITE_ACTION_REQUIRED")
+        reference = plan_ref(plan)
+    
+        def result(
+            status: Literal["SUBMITTED", "ALREADY_SUBMITTED", "SUBMISSION_UNKNOWN"],
+            operation_id: UUID | None = None,
+        ) -&gt; DispatchResult:
+            return DispatchResult(
+                status=status,
+                run_id=lease.run_id,
+                execution_id=execution_id,
+                phase=phase,
+                operation_id=operation_id,
+                plan_ref=reference,
+                evidence_origin=backend.origin,
+                observed_at=datetime.now(UTC),
+                trace_id=plan.trace_id,
+                artifacts=(reference,),
+            )
+    
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT checkpoint FROM runs WHERE id=%s AND owner_id=%s FOR UPDATE",
+                (lease.run_id, owner),
+            ).fetchone()
+            job = conn.execute(
+                "SELECT run_id FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                "AND token=%s "
+                "AND status='leased' AND leased_until&gt;clock_timestamp() FOR UPDATE",
+                (lease.run_id, lease.worker_id, lease.token),
+            ).fetchone()
+            if row is None or job is None:
+                raise StoreError("LEASE_LOST")
+            run = RunState.model_validate(row["checkpoint"])
+            request = plan.request
+            if (
+                run.current_stage != Stage.VERIFYING
+                or run.cancellation_requested
+                or run.version != expected_version
+                or not run.patch_attempt_refs
+                or request.run_id != run.run_id
+                or request.repository_id != run.repository_id
+                or request.source_commit != run.source_commit
+                or request.source_manifest_ref != run.source_manifest_ref
+                or request.reproduction_test_ref != run.reproduction_test_ref
+                or request.phase != phase
+                or request.patch_ref != run.patch_attempt_refs[-1]
+                or run.evidence_manifest_ref is not None
+            ):
+                raise StoreError("REPLAY_DISPATCH_BINDING_DENIED")
+            scope = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if scope is None:
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            grant = RepositoryGrant.model_validate(scope["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed or any(
+                not allowed_entry(grant, p, "100644") for p in request.test_paths
+            ):
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            clock = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            if clock is None or not isinstance(clock["now"], datetime):
+                raise StoreError("REPLAY_CLOCK_INVALID")
+            assessment = verifier.assess(attestation, plan, now=clock["now"])
+            if (
+                assessment.status != "CAPABILITY_REQUIREMENTS_MET"
+                or attestation.payload.runner_id != backend.runner_id
+                or attestation.payload.configuration_ref != backend.configuration_ref
+            ):
+                raise StoreError("REPLAY_ADMISSION_DENIED")
+            prior = conn.execute(
+                "SELECT s.plan_ref,s.capability_ref,s.origin,r.operation_id "
+                "FROM replay_submissions s "
+                "LEFT JOIN replay_submission_results r USING(run_id,phase) "
+                "WHERE s.run_id=%s AND s.phase=%s",
+                (run.run_id, phase),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["plan_ref"] != reference
+                    or prior["origin"] != backend.origin
+                    or prior["capability_ref"] != assessment.attestation_ref
+                ):
+&gt;                   raise StoreError("REPLAY_DISPATCH_CONFLICT")
+E                   services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT
+
+services\orchestrator\replay_dispatch.py:188: StoreError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_submit_once_and_restart_discovers_known_operation[CLEAN_REPLAY]" time="2.196"><failure message="services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+phase = 'CLEAN_REPLAY'
+
+    @pytest.mark.parametrize("phase", ["CANDIDATE", "CLEAN_REPLAY"])
+    def test_submit_once_and_restart_discovers_known_operation(store, phase):
+        lease, owner, run, actions, _, sign, verifier, backend = inputs(store)
+&gt;       first = dispatch_replay(
+            store,
+            lease,
+            owner,
+            phase,
+            sign(),
+            verifier,
+            backend,
+            expected_version=run.version,
+        )
+
+tests\integration\test_replay_dispatch.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+lease = Lease(run_id=UUID('2f94d70b-6b21-44a7-acab-6f69bda566c5'), worker_id=UUID('58ece189-5989-4c3e-9e62-752e60797197'), tok...3bdb'), leased_until=datetime.datetime(2026, 10, 28, 8, 18, 44, 157181, tzinfo=zoneinfo.ZoneInfo(key='Asia/Calcutta')))
+owner = UUID('6069331f-9cad-4293-96c9-d1a0c43ef80f'), phase = 'CLEAN_REPLAY'
+attestation = CapabilityAttestation(purpose='replayforge.runner-capabilities.v1', algorithm='Ed25519', key_id='test', payload=Runner...000, memory_bytes=536870912, pids=64, wall_seconds=60, writable_bytes=67108864, output_bytes=131072, file_count=1024)))
+verifier = &lt;services.runner.admission.CapabilityVerifier object at 0x000002988EF73B30&gt;
+backend = &lt;test_replay_dispatch.FakeBackend object at 0x000002988EF15040&gt;
+
+    def dispatch_replay(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        phase: Phase,
+        attestation: CapabilityAttestation,
+        verifier: CapabilityVerifier,
+        backend: PreparedTestBackend,
+        *,
+        expected_version: int,
+        allow_live: bool = False,
+    ) -&gt; DispatchResult:
+        """Claim before I/O; never retry an uncertain or already attempted submission.
+    
+        Explicit live authorization is necessary but cannot waive admission. The
+        backend is a trusted deployment dependency, never passed by browser/model.
+        No HTTP client, credentials, local execution or automatic adapter discovery.
+        """
+        if (
+            phase not in {"CANDIDATE", "EXISTING_SUITE", "CLEAN_REPLAY"}
+            or type(expected_version) is not int
+        ):
+            raise StoreError("REPLAY_DISPATCH_INVALID")
+        if backend.origin not in {"TEST_TRANSPORT", "REMOTE_SERVICE"}:
+            raise StoreError("REPLAY_BACKEND_INVALID")
+        if backend.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("REPLAY_LIVE_NOT_AUTHORIZED")
+        actions = ReplayJournal(store).load(lease.run_id, owner)
+        plan = {
+            "CANDIDATE": actions.candidate_plan,
+            "EXISTING_SUITE": actions.suite_plan,
+            "CLEAN_REPLAY": actions.clean_plan,
+        }[phase]
+        execution_id = {
+            "CANDIDATE": actions.candidate_execution_id,
+            "EXISTING_SUITE": actions.suite_execution_id,
+            "CLEAN_REPLAY": actions.clean_execution_id,
+        }[phase]
+        if plan is None or execution_id is None:
+            raise StoreError("REPLAY_SUITE_ACTION_REQUIRED")
+        reference = plan_ref(plan)
+    
+        def result(
+            status: Literal["SUBMITTED", "ALREADY_SUBMITTED", "SUBMISSION_UNKNOWN"],
+            operation_id: UUID | None = None,
+        ) -&gt; DispatchResult:
+            return DispatchResult(
+                status=status,
+                run_id=lease.run_id,
+                execution_id=execution_id,
+                phase=phase,
+                operation_id=operation_id,
+                plan_ref=reference,
+                evidence_origin=backend.origin,
+                observed_at=datetime.now(UTC),
+                trace_id=plan.trace_id,
+                artifacts=(reference,),
+            )
+    
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT checkpoint FROM runs WHERE id=%s AND owner_id=%s FOR UPDATE",
+                (lease.run_id, owner),
+            ).fetchone()
+            job = conn.execute(
+                "SELECT run_id FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                "AND token=%s "
+                "AND status='leased' AND leased_until&gt;clock_timestamp() FOR UPDATE",
+                (lease.run_id, lease.worker_id, lease.token),
+            ).fetchone()
+            if row is None or job is None:
+                raise StoreError("LEASE_LOST")
+            run = RunState.model_validate(row["checkpoint"])
+            request = plan.request
+            if (
+                run.current_stage != Stage.VERIFYING
+                or run.cancellation_requested
+                or run.version != expected_version
+                or not run.patch_attempt_refs
+                or request.run_id != run.run_id
+                or request.repository_id != run.repository_id
+                or request.source_commit != run.source_commit
+                or request.source_manifest_ref != run.source_manifest_ref
+                or request.reproduction_test_ref != run.reproduction_test_ref
+                or request.phase != phase
+                or request.patch_ref != run.patch_attempt_refs[-1]
+                or run.evidence_manifest_ref is not None
+            ):
+                raise StoreError("REPLAY_DISPATCH_BINDING_DENIED")
+            scope = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if scope is None:
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            grant = RepositoryGrant.model_validate(scope["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed or any(
+                not allowed_entry(grant, p, "100644") for p in request.test_paths
+            ):
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            clock = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            if clock is None or not isinstance(clock["now"], datetime):
+                raise StoreError("REPLAY_CLOCK_INVALID")
+            assessment = verifier.assess(attestation, plan, now=clock["now"])
+            if (
+                assessment.status != "CAPABILITY_REQUIREMENTS_MET"
+                or attestation.payload.runner_id != backend.runner_id
+                or attestation.payload.configuration_ref != backend.configuration_ref
+            ):
+                raise StoreError("REPLAY_ADMISSION_DENIED")
+            prior = conn.execute(
+                "SELECT s.plan_ref,s.capability_ref,s.origin,r.operation_id "
+                "FROM replay_submissions s "
+                "LEFT JOIN replay_submission_results r USING(run_id,phase) "
+                "WHERE s.run_id=%s AND s.phase=%s",
+                (run.run_id, phase),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["plan_ref"] != reference
+                    or prior["origin"] != backend.origin
+                    or prior["capability_ref"] != assessment.attestation_ref
+                ):
+&gt;                   raise StoreError("REPLAY_DISPATCH_CONFLICT")
+E                   services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT
+
+services\orchestrator\replay_dispatch.py:188: StoreError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_existing_suite_dispatch_is_distinct_and_restart_safe" time="1.969" /><testcase classname="tests.integration.test_replay_dispatch" name="test_concurrent_claims_never_duplicate_external_call" time="1.814"><failure message="services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+
+    def test_concurrent_claims_never_duplicate_external_call(store):
+        lease, owner, run, _, _, sign, verifier, backend = inputs(store)
+    
+        def submit(_):
+            return dispatch_replay(
+                Store(store.dsn),
+                lease,
+                owner,
+                "CANDIDATE",
+                sign(),
+                verifier,
+                backend,
+                expected_version=run.version,
+            )
+    
+        with ThreadPoolExecutor(max_workers=2) as pool:
+&gt;           results = list(pool.map(submit, range(2)))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_replay_dispatch.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\integration\test_replay_dispatch.py:146: in submit
+    return dispatch_replay(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;services.persistence.store.Store object at 0x000002988F3708C0&gt;
+lease = Lease(run_id=UUID('baf37e23-1ec3-4173-b8a7-61d8eb91b0e7'), worker_id=UUID('55496a0a-1c92-418e-8b72-70ed27a93530'), tok...d5e5'), leased_until=datetime.datetime(2026, 10, 28, 8, 18, 48, 440139, tzinfo=zoneinfo.ZoneInfo(key='Asia/Calcutta')))
+owner = UUID('2c5fc53e-4539-42f1-977d-e6c1532cdaf6'), phase = 'CANDIDATE'
+attestation = CapabilityAttestation(purpose='replayforge.runner-capabilities.v1', algorithm='Ed25519', key_id='test', payload=Runner...000, memory_bytes=536870912, pids=64, wall_seconds=60, writable_bytes=67108864, output_bytes=131072, file_count=1024)))
+verifier = &lt;services.runner.admission.CapabilityVerifier object at 0x000002988EF46F60&gt;
+backend = &lt;test_replay_dispatch.FakeBackend object at 0x000002988EF14440&gt;
+
+    def dispatch_replay(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        phase: Phase,
+        attestation: CapabilityAttestation,
+        verifier: CapabilityVerifier,
+        backend: PreparedTestBackend,
+        *,
+        expected_version: int,
+        allow_live: bool = False,
+    ) -&gt; DispatchResult:
+        """Claim before I/O; never retry an uncertain or already attempted submission.
+    
+        Explicit live authorization is necessary but cannot waive admission. The
+        backend is a trusted deployment dependency, never passed by browser/model.
+        No HTTP client, credentials, local execution or automatic adapter discovery.
+        """
+        if (
+            phase not in {"CANDIDATE", "EXISTING_SUITE", "CLEAN_REPLAY"}
+            or type(expected_version) is not int
+        ):
+            raise StoreError("REPLAY_DISPATCH_INVALID")
+        if backend.origin not in {"TEST_TRANSPORT", "REMOTE_SERVICE"}:
+            raise StoreError("REPLAY_BACKEND_INVALID")
+        if backend.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("REPLAY_LIVE_NOT_AUTHORIZED")
+        actions = ReplayJournal(store).load(lease.run_id, owner)
+        plan = {
+            "CANDIDATE": actions.candidate_plan,
+            "EXISTING_SUITE": actions.suite_plan,
+            "CLEAN_REPLAY": actions.clean_plan,
+        }[phase]
+        execution_id = {
+            "CANDIDATE": actions.candidate_execution_id,
+            "EXISTING_SUITE": actions.suite_execution_id,
+            "CLEAN_REPLAY": actions.clean_execution_id,
+        }[phase]
+        if plan is None or execution_id is None:
+            raise StoreError("REPLAY_SUITE_ACTION_REQUIRED")
+        reference = plan_ref(plan)
+    
+        def result(
+            status: Literal["SUBMITTED", "ALREADY_SUBMITTED", "SUBMISSION_UNKNOWN"],
+            operation_id: UUID | None = None,
+        ) -&gt; DispatchResult:
+            return DispatchResult(
+                status=status,
+                run_id=lease.run_id,
+                execution_id=execution_id,
+                phase=phase,
+                operation_id=operation_id,
+                plan_ref=reference,
+                evidence_origin=backend.origin,
+                observed_at=datetime.now(UTC),
+                trace_id=plan.trace_id,
+                artifacts=(reference,),
+            )
+    
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT checkpoint FROM runs WHERE id=%s AND owner_id=%s FOR UPDATE",
+                (lease.run_id, owner),
+            ).fetchone()
+            job = conn.execute(
+                "SELECT run_id FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                "AND token=%s "
+                "AND status='leased' AND leased_until&gt;clock_timestamp() FOR UPDATE",
+                (lease.run_id, lease.worker_id, lease.token),
+            ).fetchone()
+            if row is None or job is None:
+                raise StoreError("LEASE_LOST")
+            run = RunState.model_validate(row["checkpoint"])
+            request = plan.request
+            if (
+                run.current_stage != Stage.VERIFYING
+                or run.cancellation_requested
+                or run.version != expected_version
+                or not run.patch_attempt_refs
+                or request.run_id != run.run_id
+                or request.repository_id != run.repository_id
+                or request.source_commit != run.source_commit
+                or request.source_manifest_ref != run.source_manifest_ref
+                or request.reproduction_test_ref != run.reproduction_test_ref
+                or request.phase != phase
+                or request.patch_ref != run.patch_attempt_refs[-1]
+                or run.evidence_manifest_ref is not None
+            ):
+                raise StoreError("REPLAY_DISPATCH_BINDING_DENIED")
+            scope = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if scope is None:
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            grant = RepositoryGrant.model_validate(scope["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed or any(
+                not allowed_entry(grant, p, "100644") for p in request.test_paths
+            ):
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            clock = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            if clock is None or not isinstance(clock["now"], datetime):
+                raise StoreError("REPLAY_CLOCK_INVALID")
+            assessment = verifier.assess(attestation, plan, now=clock["now"])
+            if (
+                assessment.status != "CAPABILITY_REQUIREMENTS_MET"
+                or attestation.payload.runner_id != backend.runner_id
+                or attestation.payload.configuration_ref != backend.configuration_ref
+            ):
+                raise StoreError("REPLAY_ADMISSION_DENIED")
+            prior = conn.execute(
+                "SELECT s.plan_ref,s.capability_ref,s.origin,r.operation_id "
+                "FROM replay_submissions s "
+                "LEFT JOIN replay_submission_results r USING(run_id,phase) "
+                "WHERE s.run_id=%s AND s.phase=%s",
+                (run.run_id, phase),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["plan_ref"] != reference
+                    or prior["origin"] != backend.origin
+                    or prior["capability_ref"] != assessment.attestation_ref
+                ):
+&gt;                   raise StoreError("REPLAY_DISPATCH_CONFLICT")
+E                   services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT
+
+services\orchestrator\replay_dispatch.py:188: StoreError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_uncertain_submission_is_sticky_across_restart[TimeoutError]" time="2.494"><failure message="services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = &lt;class 'TimeoutError'&gt;
+
+    @pytest.mark.parametrize("fault", [TimeoutError, ConnectionError])
+    def test_uncertain_submission_is_sticky_across_restart(store, fault):
+        def fail():
+            raise fault("synthetic; no real network")
+    
+        lease, owner, run, _, _, sign, verifier, backend = inputs(store, fail)
+        for _ in range(2):
+&gt;           result = dispatch_replay(
+                Store(store.dsn),
+                lease,
+                owner,
+                "CANDIDATE",
+                sign(),
+                verifier,
+                backend,
+                expected_version=run.version,
+            )
+
+tests\integration\test_replay_dispatch.py:170: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;services.persistence.store.Store object at 0x000002988EF56B10&gt;
+lease = Lease(run_id=UUID('e38761e3-976f-47af-b53e-1b2452149681'), worker_id=UUID('79a95c10-f559-4e75-a2b1-518d42bccb0e'), tok...f853'), leased_until=datetime.datetime(2026, 10, 28, 8, 18, 50, 398820, tzinfo=zoneinfo.ZoneInfo(key='Asia/Calcutta')))
+owner = UUID('45703994-708a-49d1-843b-eb632f993640'), phase = 'CANDIDATE'
+attestation = CapabilityAttestation(purpose='replayforge.runner-capabilities.v1', algorithm='Ed25519', key_id='test', payload=Runner...000, memory_bytes=536870912, pids=64, wall_seconds=60, writable_bytes=67108864, output_bytes=131072, file_count=1024)))
+verifier = &lt;services.runner.admission.CapabilityVerifier object at 0x000002988EF56B70&gt;
+backend = &lt;test_replay_dispatch.FakeBackend object at 0x000002988EF56B40&gt;
+
+    def dispatch_replay(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        phase: Phase,
+        attestation: CapabilityAttestation,
+        verifier: CapabilityVerifier,
+        backend: PreparedTestBackend,
+        *,
+        expected_version: int,
+        allow_live: bool = False,
+    ) -&gt; DispatchResult:
+        """Claim before I/O; never retry an uncertain or already attempted submission.
+    
+        Explicit live authorization is necessary but cannot waive admission. The
+        backend is a trusted deployment dependency, never passed by browser/model.
+        No HTTP client, credentials, local execution or automatic adapter discovery.
+        """
+        if (
+            phase not in {"CANDIDATE", "EXISTING_SUITE", "CLEAN_REPLAY"}
+            or type(expected_version) is not int
+        ):
+            raise StoreError("REPLAY_DISPATCH_INVALID")
+        if backend.origin not in {"TEST_TRANSPORT", "REMOTE_SERVICE"}:
+            raise StoreError("REPLAY_BACKEND_INVALID")
+        if backend.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("REPLAY_LIVE_NOT_AUTHORIZED")
+        actions = ReplayJournal(store).load(lease.run_id, owner)
+        plan = {
+            "CANDIDATE": actions.candidate_plan,
+            "EXISTING_SUITE": actions.suite_plan,
+            "CLEAN_REPLAY": actions.clean_plan,
+        }[phase]
+        execution_id = {
+            "CANDIDATE": actions.candidate_execution_id,
+            "EXISTING_SUITE": actions.suite_execution_id,
+            "CLEAN_REPLAY": actions.clean_execution_id,
+        }[phase]
+        if plan is None or execution_id is None:
+            raise StoreError("REPLAY_SUITE_ACTION_REQUIRED")
+        reference = plan_ref(plan)
+    
+        def result(
+            status: Literal["SUBMITTED", "ALREADY_SUBMITTED", "SUBMISSION_UNKNOWN"],
+            operation_id: UUID | None = None,
+        ) -&gt; DispatchResult:
+            return DispatchResult(
+                status=status,
+                run_id=lease.run_id,
+                execution_id=execution_id,
+                phase=phase,
+                operation_id=operation_id,
+                plan_ref=reference,
+                evidence_origin=backend.origin,
+                observed_at=datetime.now(UTC),
+                trace_id=plan.trace_id,
+                artifacts=(reference,),
+            )
+    
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT checkpoint FROM runs WHERE id=%s AND owner_id=%s FOR UPDATE",
+                (lease.run_id, owner),
+            ).fetchone()
+            job = conn.execute(
+                "SELECT run_id FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                "AND token=%s "
+                "AND status='leased' AND leased_until&gt;clock_timestamp() FOR UPDATE",
+                (lease.run_id, lease.worker_id, lease.token),
+            ).fetchone()
+            if row is None or job is None:
+                raise StoreError("LEASE_LOST")
+            run = RunState.model_validate(row["checkpoint"])
+            request = plan.request
+            if (
+                run.current_stage != Stage.VERIFYING
+                or run.cancellation_requested
+                or run.version != expected_version
+                or not run.patch_attempt_refs
+                or request.run_id != run.run_id
+                or request.repository_id != run.repository_id
+                or request.source_commit != run.source_commit
+                or request.source_manifest_ref != run.source_manifest_ref
+                or request.reproduction_test_ref != run.reproduction_test_ref
+                or request.phase != phase
+                or request.patch_ref != run.patch_attempt_refs[-1]
+                or run.evidence_manifest_ref is not None
+            ):
+                raise StoreError("REPLAY_DISPATCH_BINDING_DENIED")
+            scope = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if scope is None:
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            grant = RepositoryGrant.model_validate(scope["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed or any(
+                not allowed_entry(grant, p, "100644") for p in request.test_paths
+            ):
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            clock = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            if clock is None or not isinstance(clock["now"], datetime):
+                raise StoreError("REPLAY_CLOCK_INVALID")
+            assessment = verifier.assess(attestation, plan, now=clock["now"])
+            if (
+                assessment.status != "CAPABILITY_REQUIREMENTS_MET"
+                or attestation.payload.runner_id != backend.runner_id
+                or attestation.payload.configuration_ref != backend.configuration_ref
+            ):
+                raise StoreError("REPLAY_ADMISSION_DENIED")
+            prior = conn.execute(
+                "SELECT s.plan_ref,s.capability_ref,s.origin,r.operation_id "
+                "FROM replay_submissions s "
+                "LEFT JOIN replay_submission_results r USING(run_id,phase) "
+                "WHERE s.run_id=%s AND s.phase=%s",
+                (run.run_id, phase),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["plan_ref"] != reference
+                    or prior["origin"] != backend.origin
+                    or prior["capability_ref"] != assessment.attestation_ref
+                ):
+&gt;                   raise StoreError("REPLAY_DISPATCH_CONFLICT")
+E                   services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT
+
+services\orchestrator\replay_dispatch.py:188: StoreError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_uncertain_submission_is_sticky_across_restart[ConnectionError]" time="1.679"><failure message="services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = &lt;class 'ConnectionError'&gt;
+
+    @pytest.mark.parametrize("fault", [TimeoutError, ConnectionError])
+    def test_uncertain_submission_is_sticky_across_restart(store, fault):
+        def fail():
+            raise fault("synthetic; no real network")
+    
+        lease, owner, run, _, _, sign, verifier, backend = inputs(store, fail)
+        for _ in range(2):
+&gt;           result = dispatch_replay(
+                Store(store.dsn),
+                lease,
+                owner,
+                "CANDIDATE",
+                sign(),
+                verifier,
+                backend,
+                expected_version=run.version,
+            )
+
+tests\integration\test_replay_dispatch.py:170: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;services.persistence.store.Store object at 0x000002988EF720C0&gt;
+lease = Lease(run_id=UUID('15a01b76-2e4d-4222-ad4e-095f351d38b9'), worker_id=UUID('4fc0c9f2-c7ee-4b0a-a10c-b49f120b9dba'), tok...9d7f'), leased_until=datetime.datetime(2026, 10, 28, 8, 18, 52, 766284, tzinfo=zoneinfo.ZoneInfo(key='Asia/Calcutta')))
+owner = UUID('d8df7280-7b76-4b95-afc5-46f1389da650'), phase = 'CANDIDATE'
+attestation = CapabilityAttestation(purpose='replayforge.runner-capabilities.v1', algorithm='Ed25519', key_id='test', payload=Runner...000, memory_bytes=536870912, pids=64, wall_seconds=60, writable_bytes=67108864, output_bytes=131072, file_count=1024)))
+verifier = &lt;services.runner.admission.CapabilityVerifier object at 0x000002988EF72390&gt;
+backend = &lt;test_replay_dispatch.FakeBackend object at 0x000002988EF72420&gt;
+
+    def dispatch_replay(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        phase: Phase,
+        attestation: CapabilityAttestation,
+        verifier: CapabilityVerifier,
+        backend: PreparedTestBackend,
+        *,
+        expected_version: int,
+        allow_live: bool = False,
+    ) -&gt; DispatchResult:
+        """Claim before I/O; never retry an uncertain or already attempted submission.
+    
+        Explicit live authorization is necessary but cannot waive admission. The
+        backend is a trusted deployment dependency, never passed by browser/model.
+        No HTTP client, credentials, local execution or automatic adapter discovery.
+        """
+        if (
+            phase not in {"CANDIDATE", "EXISTING_SUITE", "CLEAN_REPLAY"}
+            or type(expected_version) is not int
+        ):
+            raise StoreError("REPLAY_DISPATCH_INVALID")
+        if backend.origin not in {"TEST_TRANSPORT", "REMOTE_SERVICE"}:
+            raise StoreError("REPLAY_BACKEND_INVALID")
+        if backend.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("REPLAY_LIVE_NOT_AUTHORIZED")
+        actions = ReplayJournal(store).load(lease.run_id, owner)
+        plan = {
+            "CANDIDATE": actions.candidate_plan,
+            "EXISTING_SUITE": actions.suite_plan,
+            "CLEAN_REPLAY": actions.clean_plan,
+        }[phase]
+        execution_id = {
+            "CANDIDATE": actions.candidate_execution_id,
+            "EXISTING_SUITE": actions.suite_execution_id,
+            "CLEAN_REPLAY": actions.clean_execution_id,
+        }[phase]
+        if plan is None or execution_id is None:
+            raise StoreError("REPLAY_SUITE_ACTION_REQUIRED")
+        reference = plan_ref(plan)
+    
+        def result(
+            status: Literal["SUBMITTED", "ALREADY_SUBMITTED", "SUBMISSION_UNKNOWN"],
+            operation_id: UUID | None = None,
+        ) -&gt; DispatchResult:
+            return DispatchResult(
+                status=status,
+                run_id=lease.run_id,
+                execution_id=execution_id,
+                phase=phase,
+                operation_id=operation_id,
+                plan_ref=reference,
+                evidence_origin=backend.origin,
+                observed_at=datetime.now(UTC),
+                trace_id=plan.trace_id,
+                artifacts=(reference,),
+            )
+    
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT checkpoint FROM runs WHERE id=%s AND owner_id=%s FOR UPDATE",
+                (lease.run_id, owner),
+            ).fetchone()
+            job = conn.execute(
+                "SELECT run_id FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                "AND token=%s "
+                "AND status='leased' AND leased_until&gt;clock_timestamp() FOR UPDATE",
+                (lease.run_id, lease.worker_id, lease.token),
+            ).fetchone()
+            if row is None or job is None:
+                raise StoreError("LEASE_LOST")
+            run = RunState.model_validate(row["checkpoint"])
+            request = plan.request
+            if (
+                run.current_stage != Stage.VERIFYING
+                or run.cancellation_requested
+                or run.version != expected_version
+                or not run.patch_attempt_refs
+                or request.run_id != run.run_id
+                or request.repository_id != run.repository_id
+                or request.source_commit != run.source_commit
+                or request.source_manifest_ref != run.source_manifest_ref
+                or request.reproduction_test_ref != run.reproduction_test_ref
+                or request.phase != phase
+                or request.patch_ref != run.patch_attempt_refs[-1]
+                or run.evidence_manifest_ref is not None
+            ):
+                raise StoreError("REPLAY_DISPATCH_BINDING_DENIED")
+            scope = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if scope is None:
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            grant = RepositoryGrant.model_validate(scope["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed or any(
+                not allowed_entry(grant, p, "100644") for p in request.test_paths
+            ):
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            clock = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            if clock is None or not isinstance(clock["now"], datetime):
+                raise StoreError("REPLAY_CLOCK_INVALID")
+            assessment = verifier.assess(attestation, plan, now=clock["now"])
+            if (
+                assessment.status != "CAPABILITY_REQUIREMENTS_MET"
+                or attestation.payload.runner_id != backend.runner_id
+                or attestation.payload.configuration_ref != backend.configuration_ref
+            ):
+                raise StoreError("REPLAY_ADMISSION_DENIED")
+            prior = conn.execute(
+                "SELECT s.plan_ref,s.capability_ref,s.origin,r.operation_id "
+                "FROM replay_submissions s "
+                "LEFT JOIN replay_submission_results r USING(run_id,phase) "
+                "WHERE s.run_id=%s AND s.phase=%s",
+                (run.run_id, phase),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["plan_ref"] != reference
+                    or prior["origin"] != backend.origin
+                    or prior["capability_ref"] != assessment.attestation_ref
+                ):
+&gt;                   raise StoreError("REPLAY_DISPATCH_CONFLICT")
+E                   services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT
+
+services\orchestrator\replay_dispatch.py:188: StoreError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[owner]" time="2.148"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'owner'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F373C80&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[lease]" time="2.227"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'lease'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F3602F0&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[version]" time="1.916"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'version'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F373FB0&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[cancel]" time="2.202"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'cancel'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F373C50&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[consent]" time="2.141"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'consent'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988EF716D0&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[signature]" time="2.215"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'signature'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F362570&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[capability]" time="2.106"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'capability'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F3631A0&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[runner]" time="1.731"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'runner'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F363350&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[configuration]" time="2.190"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'configuration'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F3AE2D0&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[live]" time="2.088"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'live'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F3AE420&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[rollback]" time="2.444"><failure message="assert 2 == 0">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+fault = 'rollback'
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F3AF4A0&gt;
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "owner",
+            "lease",
+            "version",
+            "cancel",
+            "consent",
+            "signature",
+            "capability",
+            "runner",
+            "configuration",
+            "live",
+            "rollback",
+        ],
+    )
+    def test_denials_never_call_port_or_create_submission(store, fault, monkeypatch):
+        lease, owner, run, _, profile, sign, verifier, backend = inputs(store)
+        signed = sign()
+        if fault == "owner":
+            owner = uuid4()
+        elif fault == "lease":
+            lease = lease.model_copy(update={"token": uuid4()})
+        elif fault == "cancel":
+            store.cancel(run.run_id, owner, expected_version=run.version)
+        elif fault == "consent":
+            with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+        elif fault == "signature":
+            signed = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "capability":
+            signed = sign(profile.model_copy(update={"controls": ()}))
+        elif fault == "runner":
+            backend.runner_id = uuid4()
+        elif fault == "configuration":
+            backend.configuration_ref = "sha256:" + "9" * 64
+        elif fault == "live":
+            backend.origin = "REMOTE_SERVICE"
+        elif fault == "rollback":
+    
+            def fail(*args):
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        with pytest.raises((StoreError, AdmissionDenied)):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                signed,
+                verifier,
+                backend,
+                expected_version=run.version + (fault == "version"),
+            )
+        assert backend.calls == []
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 0
+            )
+E           assert 2 == 0
+
+tests\integration\test_replay_dispatch.py:246: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_stale_worker_after_io_retains_unknown_intent_and_never_resubmits" time="2.130"><failure message="assert 2 == 1">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+
+    def test_stale_worker_after_io_retains_unknown_intent_and_never_resubmits(store):
+        lease, owner, run, _, _, sign, verifier, backend = inputs(store)
+    
+        def cancel():
+            store.cancel(run.run_id, owner, expected_version=run.version)
+    
+        backend.callback = cancel
+        with pytest.raises(StoreError):
+            dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                sign(),
+                verifier,
+                backend,
+                expected_version=run.version,
+            )
+        with psycopg.connect(store.dsn) as conn:
+&gt;           assert (
+                conn.execute(
+                    "SELECT count(*) FROM replay_submissions WHERE run_id=%s", (run.run_id,)
+                ).fetchone()[0]
+                == 1
+            )
+E           assert 2 == 1
+
+tests\integration\test_replay_dispatch.py:273: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_result_audit_failure_rolls_back_binding_but_keeps_sticky_claim" time="2.153"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'SYNTHETIC_AUDIT_FAILURE'&#10;  Actual message: 'REPLAY_DISPATCH_CONFLICT'">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F3AC800&gt;
+
+    def test_result_audit_failure_rolls_back_binding_but_keeps_sticky_claim(
+        store, monkeypatch
+    ):
+        lease, owner, run, _, _, sign, verifier, backend = inputs(store)
+        original = Store._event
+    
+        def fail_result(conn, state, kind):
+            if kind == "REPLAY_OPERATION_BOUND":
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+            original(conn, state, kind)
+    
+        monkeypatch.setattr(Store, "_event", staticmethod(fail_result))
+        with pytest.raises(StoreError, match="SYNTHETIC_AUDIT_FAILURE"):
+&gt;           dispatch_replay(
+                store,
+                lease,
+                owner,
+                "CANDIDATE",
+                sign(),
+                verifier,
+                backend,
+                expected_version=run.version,
+            )
+
+tests\integration\test_replay_dispatch.py:302: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+lease = Lease(run_id=UUID('039b148d-7e74-4025-a901-4fa4047cfaf7'), worker_id=UUID('3aeaf008-8f32-4460-a341-fb9c50af9b84'), tok...a827'), leased_until=datetime.datetime(2026, 10, 28, 8, 19, 20, 151410, tzinfo=zoneinfo.ZoneInfo(key='Asia/Calcutta')))
+owner = UUID('1f501d65-2174-4618-afb3-2ccb8677be05'), phase = 'CANDIDATE'
+attestation = CapabilityAttestation(purpose='replayforge.runner-capabilities.v1', algorithm='Ed25519', key_id='test', payload=Runner...000, memory_bytes=536870912, pids=64, wall_seconds=60, writable_bytes=67108864, output_bytes=131072, file_count=1024)))
+verifier = &lt;services.runner.admission.CapabilityVerifier object at 0x000002988F4B4920&gt;
+backend = &lt;test_replay_dispatch.FakeBackend object at 0x000002988F4B4FE0&gt;
+
+    def dispatch_replay(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        phase: Phase,
+        attestation: CapabilityAttestation,
+        verifier: CapabilityVerifier,
+        backend: PreparedTestBackend,
+        *,
+        expected_version: int,
+        allow_live: bool = False,
+    ) -&gt; DispatchResult:
+        """Claim before I/O; never retry an uncertain or already attempted submission.
+    
+        Explicit live authorization is necessary but cannot waive admission. The
+        backend is a trusted deployment dependency, never passed by browser/model.
+        No HTTP client, credentials, local execution or automatic adapter discovery.
+        """
+        if (
+            phase not in {"CANDIDATE", "EXISTING_SUITE", "CLEAN_REPLAY"}
+            or type(expected_version) is not int
+        ):
+            raise StoreError("REPLAY_DISPATCH_INVALID")
+        if backend.origin not in {"TEST_TRANSPORT", "REMOTE_SERVICE"}:
+            raise StoreError("REPLAY_BACKEND_INVALID")
+        if backend.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("REPLAY_LIVE_NOT_AUTHORIZED")
+        actions = ReplayJournal(store).load(lease.run_id, owner)
+        plan = {
+            "CANDIDATE": actions.candidate_plan,
+            "EXISTING_SUITE": actions.suite_plan,
+            "CLEAN_REPLAY": actions.clean_plan,
+        }[phase]
+        execution_id = {
+            "CANDIDATE": actions.candidate_execution_id,
+            "EXISTING_SUITE": actions.suite_execution_id,
+            "CLEAN_REPLAY": actions.clean_execution_id,
+        }[phase]
+        if plan is None or execution_id is None:
+            raise StoreError("REPLAY_SUITE_ACTION_REQUIRED")
+        reference = plan_ref(plan)
+    
+        def result(
+            status: Literal["SUBMITTED", "ALREADY_SUBMITTED", "SUBMISSION_UNKNOWN"],
+            operation_id: UUID | None = None,
+        ) -&gt; DispatchResult:
+            return DispatchResult(
+                status=status,
+                run_id=lease.run_id,
+                execution_id=execution_id,
+                phase=phase,
+                operation_id=operation_id,
+                plan_ref=reference,
+                evidence_origin=backend.origin,
+                observed_at=datetime.now(UTC),
+                trace_id=plan.trace_id,
+                artifacts=(reference,),
+            )
+    
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT checkpoint FROM runs WHERE id=%s AND owner_id=%s FOR UPDATE",
+                (lease.run_id, owner),
+            ).fetchone()
+            job = conn.execute(
+                "SELECT run_id FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                "AND token=%s "
+                "AND status='leased' AND leased_until&gt;clock_timestamp() FOR UPDATE",
+                (lease.run_id, lease.worker_id, lease.token),
+            ).fetchone()
+            if row is None or job is None:
+                raise StoreError("LEASE_LOST")
+            run = RunState.model_validate(row["checkpoint"])
+            request = plan.request
+            if (
+                run.current_stage != Stage.VERIFYING
+                or run.cancellation_requested
+                or run.version != expected_version
+                or not run.patch_attempt_refs
+                or request.run_id != run.run_id
+                or request.repository_id != run.repository_id
+                or request.source_commit != run.source_commit
+                or request.source_manifest_ref != run.source_manifest_ref
+                or request.reproduction_test_ref != run.reproduction_test_ref
+                or request.phase != phase
+                or request.patch_ref != run.patch_attempt_refs[-1]
+                or run.evidence_manifest_ref is not None
+            ):
+                raise StoreError("REPLAY_DISPATCH_BINDING_DENIED")
+            scope = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if scope is None:
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            grant = RepositoryGrant.model_validate(scope["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed or any(
+                not allowed_entry(grant, p, "100644") for p in request.test_paths
+            ):
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            clock = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            if clock is None or not isinstance(clock["now"], datetime):
+                raise StoreError("REPLAY_CLOCK_INVALID")
+            assessment = verifier.assess(attestation, plan, now=clock["now"])
+            if (
+                assessment.status != "CAPABILITY_REQUIREMENTS_MET"
+                or attestation.payload.runner_id != backend.runner_id
+                or attestation.payload.configuration_ref != backend.configuration_ref
+            ):
+                raise StoreError("REPLAY_ADMISSION_DENIED")
+            prior = conn.execute(
+                "SELECT s.plan_ref,s.capability_ref,s.origin,r.operation_id "
+                "FROM replay_submissions s "
+                "LEFT JOIN replay_submission_results r USING(run_id,phase) "
+                "WHERE s.run_id=%s AND s.phase=%s",
+                (run.run_id, phase),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["plan_ref"] != reference
+                    or prior["origin"] != backend.origin
+                    or prior["capability_ref"] != assessment.attestation_ref
+                ):
+&gt;                   raise StoreError("REPLAY_DISPATCH_CONFLICT")
+E                   services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT
+
+services\orchestrator\replay_dispatch.py:188: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002988F3AC800&gt;
+
+    def test_result_audit_failure_rolls_back_binding_but_keeps_sticky_claim(
+        store, monkeypatch
+    ):
+        lease, owner, run, _, _, sign, verifier, backend = inputs(store)
+        original = Store._event
+    
+        def fail_result(conn, state, kind):
+            if kind == "REPLAY_OPERATION_BOUND":
+                raise StoreError("SYNTHETIC_AUDIT_FAILURE")
+            original(conn, state, kind)
+    
+        monkeypatch.setattr(Store, "_event", staticmethod(fail_result))
+&gt;       with pytest.raises(StoreError, match="SYNTHETIC_AUDIT_FAILURE"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'SYNTHETIC_AUDIT_FAILURE'
+E         Actual message: 'REPLAY_DISPATCH_CONFLICT'
+
+tests\integration\test_replay_dispatch.py:301: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_same_provider_operation_cannot_bind_both_phases" time="2.441"><failure message="services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+
+    def test_same_provider_operation_cannot_bind_both_phases(store):
+        lease, owner, run, _, _, sign, verifier, backend = inputs(store)
+&gt;       dispatch_replay(
+            store,
+            lease,
+            owner,
+            "CANDIDATE",
+            sign(),
+            verifier,
+            backend,
+            expected_version=run.version,
+        )
+
+tests\integration\test_replay_dispatch.py:328: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+lease = Lease(run_id=UUID('cd567325-a0c3-41ed-9688-72a11dd86deb'), worker_id=UUID('22692f6e-019d-4602-9f81-5f93831fcca1'), tok...2637'), leased_until=datetime.datetime(2026, 10, 28, 8, 19, 22, 447992, tzinfo=zoneinfo.ZoneInfo(key='Asia/Calcutta')))
+owner = UUID('20a79d93-9024-4a55-b709-afce1843a842'), phase = 'CANDIDATE'
+attestation = CapabilityAttestation(purpose='replayforge.runner-capabilities.v1', algorithm='Ed25519', key_id='test', payload=Runner...000, memory_bytes=536870912, pids=64, wall_seconds=60, writable_bytes=67108864, output_bytes=131072, file_count=1024)))
+verifier = &lt;services.runner.admission.CapabilityVerifier object at 0x000002988F3635F0&gt;
+backend = &lt;test_replay_dispatch.FakeBackend object at 0x000002988F362F30&gt;
+
+    def dispatch_replay(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        phase: Phase,
+        attestation: CapabilityAttestation,
+        verifier: CapabilityVerifier,
+        backend: PreparedTestBackend,
+        *,
+        expected_version: int,
+        allow_live: bool = False,
+    ) -&gt; DispatchResult:
+        """Claim before I/O; never retry an uncertain or already attempted submission.
+    
+        Explicit live authorization is necessary but cannot waive admission. The
+        backend is a trusted deployment dependency, never passed by browser/model.
+        No HTTP client, credentials, local execution or automatic adapter discovery.
+        """
+        if (
+            phase not in {"CANDIDATE", "EXISTING_SUITE", "CLEAN_REPLAY"}
+            or type(expected_version) is not int
+        ):
+            raise StoreError("REPLAY_DISPATCH_INVALID")
+        if backend.origin not in {"TEST_TRANSPORT", "REMOTE_SERVICE"}:
+            raise StoreError("REPLAY_BACKEND_INVALID")
+        if backend.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("REPLAY_LIVE_NOT_AUTHORIZED")
+        actions = ReplayJournal(store).load(lease.run_id, owner)
+        plan = {
+            "CANDIDATE": actions.candidate_plan,
+            "EXISTING_SUITE": actions.suite_plan,
+            "CLEAN_REPLAY": actions.clean_plan,
+        }[phase]
+        execution_id = {
+            "CANDIDATE": actions.candidate_execution_id,
+            "EXISTING_SUITE": actions.suite_execution_id,
+            "CLEAN_REPLAY": actions.clean_execution_id,
+        }[phase]
+        if plan is None or execution_id is None:
+            raise StoreError("REPLAY_SUITE_ACTION_REQUIRED")
+        reference = plan_ref(plan)
+    
+        def result(
+            status: Literal["SUBMITTED", "ALREADY_SUBMITTED", "SUBMISSION_UNKNOWN"],
+            operation_id: UUID | None = None,
+        ) -&gt; DispatchResult:
+            return DispatchResult(
+                status=status,
+                run_id=lease.run_id,
+                execution_id=execution_id,
+                phase=phase,
+                operation_id=operation_id,
+                plan_ref=reference,
+                evidence_origin=backend.origin,
+                observed_at=datetime.now(UTC),
+                trace_id=plan.trace_id,
+                artifacts=(reference,),
+            )
+    
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT checkpoint FROM runs WHERE id=%s AND owner_id=%s FOR UPDATE",
+                (lease.run_id, owner),
+            ).fetchone()
+            job = conn.execute(
+                "SELECT run_id FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                "AND token=%s "
+                "AND status='leased' AND leased_until&gt;clock_timestamp() FOR UPDATE",
+                (lease.run_id, lease.worker_id, lease.token),
+            ).fetchone()
+            if row is None or job is None:
+                raise StoreError("LEASE_LOST")
+            run = RunState.model_validate(row["checkpoint"])
+            request = plan.request
+            if (
+                run.current_stage != Stage.VERIFYING
+                or run.cancellation_requested
+                or run.version != expected_version
+                or not run.patch_attempt_refs
+                or request.run_id != run.run_id
+                or request.repository_id != run.repository_id
+                or request.source_commit != run.source_commit
+                or request.source_manifest_ref != run.source_manifest_ref
+                or request.reproduction_test_ref != run.reproduction_test_ref
+                or request.phase != phase
+                or request.patch_ref != run.patch_attempt_refs[-1]
+                or run.evidence_manifest_ref is not None
+            ):
+                raise StoreError("REPLAY_DISPATCH_BINDING_DENIED")
+            scope = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if scope is None:
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            grant = RepositoryGrant.model_validate(scope["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed or any(
+                not allowed_entry(grant, p, "100644") for p in request.test_paths
+            ):
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            clock = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            if clock is None or not isinstance(clock["now"], datetime):
+                raise StoreError("REPLAY_CLOCK_INVALID")
+            assessment = verifier.assess(attestation, plan, now=clock["now"])
+            if (
+                assessment.status != "CAPABILITY_REQUIREMENTS_MET"
+                or attestation.payload.runner_id != backend.runner_id
+                or attestation.payload.configuration_ref != backend.configuration_ref
+            ):
+                raise StoreError("REPLAY_ADMISSION_DENIED")
+            prior = conn.execute(
+                "SELECT s.plan_ref,s.capability_ref,s.origin,r.operation_id "
+                "FROM replay_submissions s "
+                "LEFT JOIN replay_submission_results r USING(run_id,phase) "
+                "WHERE s.run_id=%s AND s.phase=%s",
+                (run.run_id, phase),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["plan_ref"] != reference
+                    or prior["origin"] != backend.origin
+                    or prior["capability_ref"] != assessment.attestation_ref
+                ):
+&gt;                   raise StoreError("REPLAY_DISPATCH_CONFLICT")
+E                   services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT
+
+services\orchestrator\replay_dispatch.py:188: StoreError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_runtime_cannot_modify_submission_history[replay_submissions]" time="2.033"><failure message="services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+table = 'replay_submissions'
+
+    @pytest.mark.parametrize("table", ["replay_submissions", "replay_submission_results"])
+    def test_runtime_cannot_modify_submission_history(store, table):
+        lease, owner, run, _, _, sign, verifier, backend = inputs(store)
+&gt;       dispatch_replay(
+            store,
+            lease,
+            owner,
+            "CANDIDATE",
+            sign(),
+            verifier,
+            backend,
+            expected_version=run.version,
+        )
+
+tests\integration\test_replay_dispatch.py:366: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+lease = Lease(run_id=UUID('47c607fb-5253-4718-8d94-c1ebbb9098dc'), worker_id=UUID('8eee3440-3569-45de-a781-5ffd2e4d0931'), tok...7383'), leased_until=datetime.datetime(2026, 10, 28, 8, 19, 24, 672865, tzinfo=zoneinfo.ZoneInfo(key='Asia/Calcutta')))
+owner = UUID('5975af81-ea11-42d9-98d4-fbcc21fad1c6'), phase = 'CANDIDATE'
+attestation = CapabilityAttestation(purpose='replayforge.runner-capabilities.v1', algorithm='Ed25519', key_id='test', payload=Runner...000, memory_bytes=536870912, pids=64, wall_seconds=60, writable_bytes=67108864, output_bytes=131072, file_count=1024)))
+verifier = &lt;services.runner.admission.CapabilityVerifier object at 0x000002988F361670&gt;
+backend = &lt;test_replay_dispatch.FakeBackend object at 0x000002988F3621B0&gt;
+
+    def dispatch_replay(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        phase: Phase,
+        attestation: CapabilityAttestation,
+        verifier: CapabilityVerifier,
+        backend: PreparedTestBackend,
+        *,
+        expected_version: int,
+        allow_live: bool = False,
+    ) -&gt; DispatchResult:
+        """Claim before I/O; never retry an uncertain or already attempted submission.
+    
+        Explicit live authorization is necessary but cannot waive admission. The
+        backend is a trusted deployment dependency, never passed by browser/model.
+        No HTTP client, credentials, local execution or automatic adapter discovery.
+        """
+        if (
+            phase not in {"CANDIDATE", "EXISTING_SUITE", "CLEAN_REPLAY"}
+            or type(expected_version) is not int
+        ):
+            raise StoreError("REPLAY_DISPATCH_INVALID")
+        if backend.origin not in {"TEST_TRANSPORT", "REMOTE_SERVICE"}:
+            raise StoreError("REPLAY_BACKEND_INVALID")
+        if backend.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("REPLAY_LIVE_NOT_AUTHORIZED")
+        actions = ReplayJournal(store).load(lease.run_id, owner)
+        plan = {
+            "CANDIDATE": actions.candidate_plan,
+            "EXISTING_SUITE": actions.suite_plan,
+            "CLEAN_REPLAY": actions.clean_plan,
+        }[phase]
+        execution_id = {
+            "CANDIDATE": actions.candidate_execution_id,
+            "EXISTING_SUITE": actions.suite_execution_id,
+            "CLEAN_REPLAY": actions.clean_execution_id,
+        }[phase]
+        if plan is None or execution_id is None:
+            raise StoreError("REPLAY_SUITE_ACTION_REQUIRED")
+        reference = plan_ref(plan)
+    
+        def result(
+            status: Literal["SUBMITTED", "ALREADY_SUBMITTED", "SUBMISSION_UNKNOWN"],
+            operation_id: UUID | None = None,
+        ) -&gt; DispatchResult:
+            return DispatchResult(
+                status=status,
+                run_id=lease.run_id,
+                execution_id=execution_id,
+                phase=phase,
+                operation_id=operation_id,
+                plan_ref=reference,
+                evidence_origin=backend.origin,
+                observed_at=datetime.now(UTC),
+                trace_id=plan.trace_id,
+                artifacts=(reference,),
+            )
+    
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT checkpoint FROM runs WHERE id=%s AND owner_id=%s FOR UPDATE",
+                (lease.run_id, owner),
+            ).fetchone()
+            job = conn.execute(
+                "SELECT run_id FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                "AND token=%s "
+                "AND status='leased' AND leased_until&gt;clock_timestamp() FOR UPDATE",
+                (lease.run_id, lease.worker_id, lease.token),
+            ).fetchone()
+            if row is None or job is None:
+                raise StoreError("LEASE_LOST")
+            run = RunState.model_validate(row["checkpoint"])
+            request = plan.request
+            if (
+                run.current_stage != Stage.VERIFYING
+                or run.cancellation_requested
+                or run.version != expected_version
+                or not run.patch_attempt_refs
+                or request.run_id != run.run_id
+                or request.repository_id != run.repository_id
+                or request.source_commit != run.source_commit
+                or request.source_manifest_ref != run.source_manifest_ref
+                or request.reproduction_test_ref != run.reproduction_test_ref
+                or request.phase != phase
+                or request.patch_ref != run.patch_attempt_refs[-1]
+                or run.evidence_manifest_ref is not None
+            ):
+                raise StoreError("REPLAY_DISPATCH_BINDING_DENIED")
+            scope = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if scope is None:
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            grant = RepositoryGrant.model_validate(scope["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed or any(
+                not allowed_entry(grant, p, "100644") for p in request.test_paths
+            ):
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            clock = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            if clock is None or not isinstance(clock["now"], datetime):
+                raise StoreError("REPLAY_CLOCK_INVALID")
+            assessment = verifier.assess(attestation, plan, now=clock["now"])
+            if (
+                assessment.status != "CAPABILITY_REQUIREMENTS_MET"
+                or attestation.payload.runner_id != backend.runner_id
+                or attestation.payload.configuration_ref != backend.configuration_ref
+            ):
+                raise StoreError("REPLAY_ADMISSION_DENIED")
+            prior = conn.execute(
+                "SELECT s.plan_ref,s.capability_ref,s.origin,r.operation_id "
+                "FROM replay_submissions s "
+                "LEFT JOIN replay_submission_results r USING(run_id,phase) "
+                "WHERE s.run_id=%s AND s.phase=%s",
+                (run.run_id, phase),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["plan_ref"] != reference
+                    or prior["origin"] != backend.origin
+                    or prior["capability_ref"] != assessment.attestation_ref
+                ):
+&gt;                   raise StoreError("REPLAY_DISPATCH_CONFLICT")
+E                   services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT
+
+services\orchestrator\replay_dispatch.py:188: StoreError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_runtime_cannot_modify_submission_history[replay_submission_results]" time="2.270"><failure message="services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT">store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+table = 'replay_submission_results'
+
+    @pytest.mark.parametrize("table", ["replay_submissions", "replay_submission_results"])
+    def test_runtime_cannot_modify_submission_history(store, table):
+        lease, owner, run, _, _, sign, verifier, backend = inputs(store)
+&gt;       dispatch_replay(
+            store,
+            lease,
+            owner,
+            "CANDIDATE",
+            sign(),
+            verifier,
+            backend,
+            expected_version=run.version,
+        )
+
+tests\integration\test_replay_dispatch.py:366: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;services.persistence.store.Store object at 0x000002988EF46B70&gt;
+lease = Lease(run_id=UUID('99cd7b9e-56d7-423a-a9c8-69e3b500eda6'), worker_id=UUID('e13b3a26-2116-4c25-b563-c4716c1a024f'), tok...a37d'), leased_until=datetime.datetime(2026, 10, 28, 8, 19, 26, 839215, tzinfo=zoneinfo.ZoneInfo(key='Asia/Calcutta')))
+owner = UUID('02118f4e-44e5-4d5f-8260-f4504a1fcb19'), phase = 'CANDIDATE'
+attestation = CapabilityAttestation(purpose='replayforge.runner-capabilities.v1', algorithm='Ed25519', key_id='test', payload=Runner...000, memory_bytes=536870912, pids=64, wall_seconds=60, writable_bytes=67108864, output_bytes=131072, file_count=1024)))
+verifier = &lt;services.runner.admission.CapabilityVerifier object at 0x000002988EF55310&gt;
+backend = &lt;test_replay_dispatch.FakeBackend object at 0x000002988EF16000&gt;
+
+    def dispatch_replay(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        phase: Phase,
+        attestation: CapabilityAttestation,
+        verifier: CapabilityVerifier,
+        backend: PreparedTestBackend,
+        *,
+        expected_version: int,
+        allow_live: bool = False,
+    ) -&gt; DispatchResult:
+        """Claim before I/O; never retry an uncertain or already attempted submission.
+    
+        Explicit live authorization is necessary but cannot waive admission. The
+        backend is a trusted deployment dependency, never passed by browser/model.
+        No HTTP client, credentials, local execution or automatic adapter discovery.
+        """
+        if (
+            phase not in {"CANDIDATE", "EXISTING_SUITE", "CLEAN_REPLAY"}
+            or type(expected_version) is not int
+        ):
+            raise StoreError("REPLAY_DISPATCH_INVALID")
+        if backend.origin not in {"TEST_TRANSPORT", "REMOTE_SERVICE"}:
+            raise StoreError("REPLAY_BACKEND_INVALID")
+        if backend.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("REPLAY_LIVE_NOT_AUTHORIZED")
+        actions = ReplayJournal(store).load(lease.run_id, owner)
+        plan = {
+            "CANDIDATE": actions.candidate_plan,
+            "EXISTING_SUITE": actions.suite_plan,
+            "CLEAN_REPLAY": actions.clean_plan,
+        }[phase]
+        execution_id = {
+            "CANDIDATE": actions.candidate_execution_id,
+            "EXISTING_SUITE": actions.suite_execution_id,
+            "CLEAN_REPLAY": actions.clean_execution_id,
+        }[phase]
+        if plan is None or execution_id is None:
+            raise StoreError("REPLAY_SUITE_ACTION_REQUIRED")
+        reference = plan_ref(plan)
+    
+        def result(
+            status: Literal["SUBMITTED", "ALREADY_SUBMITTED", "SUBMISSION_UNKNOWN"],
+            operation_id: UUID | None = None,
+        ) -&gt; DispatchResult:
+            return DispatchResult(
+                status=status,
+                run_id=lease.run_id,
+                execution_id=execution_id,
+                phase=phase,
+                operation_id=operation_id,
+                plan_ref=reference,
+                evidence_origin=backend.origin,
+                observed_at=datetime.now(UTC),
+                trace_id=plan.trace_id,
+                artifacts=(reference,),
+            )
+    
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT checkpoint FROM runs WHERE id=%s AND owner_id=%s FOR UPDATE",
+                (lease.run_id, owner),
+            ).fetchone()
+            job = conn.execute(
+                "SELECT run_id FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                "AND token=%s "
+                "AND status='leased' AND leased_until&gt;clock_timestamp() FOR UPDATE",
+                (lease.run_id, lease.worker_id, lease.token),
+            ).fetchone()
+            if row is None or job is None:
+                raise StoreError("LEASE_LOST")
+            run = RunState.model_validate(row["checkpoint"])
+            request = plan.request
+            if (
+                run.current_stage != Stage.VERIFYING
+                or run.cancellation_requested
+                or run.version != expected_version
+                or not run.patch_attempt_refs
+                or request.run_id != run.run_id
+                or request.repository_id != run.repository_id
+                or request.source_commit != run.source_commit
+                or request.source_manifest_ref != run.source_manifest_ref
+                or request.reproduction_test_ref != run.reproduction_test_ref
+                or request.phase != phase
+                or request.patch_ref != run.patch_attempt_refs[-1]
+                or run.evidence_manifest_ref is not None
+            ):
+                raise StoreError("REPLAY_DISPATCH_BINDING_DENIED")
+            scope = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if scope is None:
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            grant = RepositoryGrant.model_validate(scope["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed or any(
+                not allowed_entry(grant, p, "100644") for p in request.test_paths
+            ):
+                raise StoreError("REPLAY_SCOPE_DENIED")
+            clock = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            if clock is None or not isinstance(clock["now"], datetime):
+                raise StoreError("REPLAY_CLOCK_INVALID")
+            assessment = verifier.assess(attestation, plan, now=clock["now"])
+            if (
+                assessment.status != "CAPABILITY_REQUIREMENTS_MET"
+                or attestation.payload.runner_id != backend.runner_id
+                or attestation.payload.configuration_ref != backend.configuration_ref
+            ):
+                raise StoreError("REPLAY_ADMISSION_DENIED")
+            prior = conn.execute(
+                "SELECT s.plan_ref,s.capability_ref,s.origin,r.operation_id "
+                "FROM replay_submissions s "
+                "LEFT JOIN replay_submission_results r USING(run_id,phase) "
+                "WHERE s.run_id=%s AND s.phase=%s",
+                (run.run_id, phase),
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior["plan_ref"] != reference
+                    or prior["origin"] != backend.origin
+                    or prior["capability_ref"] != assessment.attestation_ref
+                ):
+&gt;                   raise StoreError("REPLAY_DISPATCH_CONFLICT")
+E                   services.persistence.store.StoreError: REPLAY_DISPATCH_CONFLICT
+
+services\orchestrator\replay_dispatch.py:188: StoreError</failure></testcase><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_restart_and_concurrent_duplicates_preserve_exact_bytes[False]" time="4.371" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_restart_and_concurrent_duplicates_preserve_exact_bytes[True]" time="3.560" /><testcase classname="tests.integration.test_replay_delivery" name="test_existing_suite_operation_and_receipt_are_retained_as_a_distinct_phase" time="3.499" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[owner]" time="2.507" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[lease]" time="2.851" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[version]" time="2.194" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[patch]" time="2.096" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[test]" time="2.163" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[baseline]" time="1.668" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[signature]" time="2.844" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[operation]" time="2.203" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[cancel]" time="2.514" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[consent]" time="2.835" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[rollback]" time="2.558" /><testcase classname="tests.integration.test_replay_delivery" name="test_delivery_denials_leave_no_partial_bundle[conflict]" time="3.184" /></testsuite></testsuites>

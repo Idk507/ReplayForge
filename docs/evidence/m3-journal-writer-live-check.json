@@ -1,0 +1,79 @@
+{
+  "observed_at": "2026-10-28T00:31:06.107306+00:00",
+  "status": "READ_ONLY_WRITER_ACCEPTED",
+  "database": "rf_auth_local_d448de3d7a19",
+  "role": "rf_image_journal_writer",
+  "transaction": "READ ONLY",
+  "role_flags": {
+    "login": true,
+    "superuser": false,
+    "createdb": false,
+    "createrole": false,
+    "inherit": false,
+    "replication": false
+  },
+  "database_connect": true,
+  "schema_usage": true,
+  "schema_create": false,
+  "attempt_table_privileges": {
+    "select": true,
+    "insert": true,
+    "table_update": false,
+    "delete": false,
+    "truncate": false,
+    "update_columns": {
+      "id": false,
+      "project_id": false,
+      "source_reference": false,
+      "source_digest": false,
+      "request_digest": false,
+      "state": true,
+      "operation_id": true,
+      "result_image_uuid": true,
+      "result_status": true,
+      "created_at": false,
+      "updated_at": true
+    }
+  },
+  "event_table_privileges": {
+    "select": true,
+    "insert": true,
+    "update": false,
+    "delete": false,
+    "truncate": false
+  },
+  "history": [
+    {
+      "attempt_id": "dfef78f7-c4a6-420f-b279-85e7853f4e49",
+      "state": "TERMINAL",
+      "operation_id": "01a17900-0b82-7006-9584-77d718afd5fa",
+      "result_status": "FAILED",
+      "result_image_uuid": null,
+      "source_digest": "57d96f71de145a98e7ceca18ee4ade77bba4103a33a72dfaea026b23625c6bf0",
+      "request_digest": "55e73c24b627976bf85ed0f5982a38f80ebfc6ee34b0126bdffe33a600958884",
+      "events": [
+        {
+          "sequence": 1,
+          "kind": "INTENT",
+          "payload_sha256_valid": true
+        },
+        {
+          "sequence": 2,
+          "kind": "OPERATION_KNOWN",
+          "payload_sha256_valid": true
+        },
+        {
+          "sequence": 3,
+          "kind": "TERMINAL",
+          "payload_sha256_valid": true
+        }
+      ]
+    }
+  ],
+  "preparation_digest_checked": {
+    "source_digest": "5afa068f938625fde9e38cdb32747b79c105986bf4866e8828886d106adf2126",
+    "request_digest": "15a1b4350b2a18cf64c2e274dc692bcdf594ddeb801e0552bd8a0b92744d414f",
+    "matching_attempts": 0
+  },
+  "mutations": false
+}

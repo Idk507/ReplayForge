@@ -1,0 +1,97 @@
+{
+  "observed_date": "2026-10-28",
+  "trust_provisioning": {
+    "worker_trust_provider_configured": false,
+    "trust_document_configured": false,
+    "external_signer_provider_configured": false,
+    "worker_id_configured": false,
+    "worker_database_role_configured": false,
+    "production_startup_diagnostic": {
+      "command": "REPLAYFORGE_VERIFICATION_TRUST_PROVIDER=services.orchestrator.deployment_trust uv run --no-env-file python -m scripts.run_verification_worker --run",
+      "exit_code": 2,
+      "stdout": "",
+      "interpretation": "fail-closed before database startup because no trust document and external signer provider are configured"
+    },
+    "key_roles": [
+      "gate signer and gate verifier",
+      "execution receipt collector",
+      "independent capability assessor"
+    ],
+    "algorithm": "Ed25519",
+    "production_signer_contract": "externally provisioned KMS/HSM signer callback; no application-generated key"
+  },
+  "database": {
+    "database": "rf_auth_local_d448de3d7a19",
+    "connection_role": "rf_migrate_d448de3d7a19",
+    "transaction_mode": "READ ONLY",
+    "revision": "0031",
+    "verification_worker_database_role_configured": false,
+    "verification_worker_database_role_found": false,
+    "local_alembic_head": "0035",
+    "migration_chain": ["0031", "0032", "0033", "0034", "0035"],
+    "migration_rehearsal_method": "restored the verified custom-format backup into a uniquely named disposable database, confirmed revision 0031 and source row counts/event hashes, then ran Alembic upgrade 0035 as the migration owner",
+    "migration_rehearsal_command": "uv run --no-env-file alembic upgrade 0035 with REPLAYFORGE_MIGRATION_DATABASE_URL set in the child environment to the disposable clone; DATABASE_URL and REPLAYFORGE_DATABASE_URL unset",
+    "migration_rehearsal_result": "PASS; restore exit 0; migrated revision 0031 to 0035; post-migration journal counts unchanged; event hashes valid; disposable database dropped",
+    "migration_rehearsal_evidence": "docs/evidence/m3-disposable-0031-to-0035-migration-rehearsal-attempt2.json",
+    "migration_rehearsal_failed_attempt_preserved": "docs/evidence/m3-disposable-0031-to-0035-migration-rehearsal-attempt1.json",
+    "disposable_acceptance_command": "uv run python -m scripts.test_postgres --pytest-target tests/integration/test_production_verification_loader.py --evidence-name m3-deployment-trust-worker-startup-key-isolation.xml --timeout-seconds 900",
+    "disposable_acceptance_result": "27 passed, 0 failed in 180.15 seconds; disposable PostgreSQL 18.6; schema fixture upgraded to head",
+    "intended_database_modified": false
+  },
+  "backup": {
+    "path": "C:\\Users\\dhanu\\AppData\\Local\\ReplayForge\\backups\\replayforge-rf_auth_local_d448de3d7a19-owned-20261028T010717Z.dump",
+    "sha256_rechecked": "d7e326454eba0d4c5df577af4d07d0f6344ad71c690c84b350656d880ad9a434",
+    "matches_recorded_backup_evidence": true,
+    "prior_disposable_restore_result": "PASS"
+  },
+  "image_preparation": {
+    "provider_request_sent": false,
+    "journal_transaction_mode": "READ ONLY",
+    "project_id": "aiproject-e00bzf586kz2r694kr",
+    "historical_attempt": {
+      "attempt_id": "dfef78f7-c4a6-420f-b279-85e7853f4e49",
+      "state": "TERMINAL",
+      "operation_id": "01a17900-0b82-7006-9584-77d718afd5fa",
+      "result_status": "FAILED",
+      "events": ["INTENT", "OPERATION_KNOWN", "TERMINAL"],
+      "event_hashes_valid": true
+    },
+    "pytest_preparation_attempt_matches": 0,
+    "base_image_uuid": "4fa16c8f-62a9-35a4-a4ea-07b7e8cd44ae",
+    "request_sha256": "15a1b4350b2a18cf64c2e274dc692bcdf594ddeb801e0552bd8a0b92744d414f",
+    "installer_sha256": "f7bf1c7eb942ba319332e4824c93754319c3bfdf72cf534fe6e56541d28ad9eb",
+    "networking_enabled": false,
+    "guest_environment": {},
+    "preserve_env": false,
+    "disposable": false,
+    "timeout_seconds": 300,
+    "max_layer_bytes": 67108864,
+    "wheels": [
+      {
+        "filename": "iniconfig-2.3.1-py3-none-any.whl",
+        "size_bytes": 7552,
+        "sha256": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7"
+      },
+      {
+        "filename": "packaging-26.3-py3-none-any.whl",
+        "size_bytes": 129956,
+        "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+      },
+      {
+        "filename": "pluggy-1.6.0-py3-none-any.whl",
+        "size_bytes": 20538,
+        "sha256": "e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746"
+      },
+      {
+        "filename": "pygments-2.21.0-py3-none-any.whl",
+        "size_bytes": 1250147,
+        "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
+      },
+      {
+        "filename": "pytest-9.0.3-py3-none-any.whl",
+        "size_bytes": 375249,
+        "sha256": "2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9"
+      }
+    ]
+  }
+}

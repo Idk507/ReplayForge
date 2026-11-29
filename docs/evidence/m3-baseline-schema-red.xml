@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="2.950" timestamp="2026-10-27T06:07:25.789859+05:30" hostname="dhanu"><testcase classname="tests.integration.test_baseline_producer_schema" name="test_baseline_producer_tables_are_append_only_and_bound_to_submission" time="0.778"><failure message="AssertionError: assert [] == ['baseline_pr...ced_receipts']&#10;  &#10;  Right contains 2 more items, first extra item: 'baseline_preparations'&#10;  Use -v to get more diff">store = &lt;services.persistence.store.Store object at 0x000002253D72BEC0&gt;
+
+    def test_baseline_producer_tables_are_append_only_and_bound_to_submission(store):
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            rows = conn.execute(
+                "SELECT table_name FROM information_schema.tables "
+                "WHERE table_schema='public' AND table_name IN "
+                "('baseline_preparations','baseline_produced_receipts') ORDER BY table_name"
+            ).fetchall()
+&gt;           assert [row[0] for row in rows] == [
+                "baseline_preparations",
+                "baseline_produced_receipts",
+            ]
+E           AssertionError: assert [] == ['baseline_pr...ced_receipts']
+E             
+E             Right contains 2 more items, first extra item: 'baseline_preparations'
+E             Use -v to get more diff
+
+tests\integration\test_baseline_producer_schema.py:21: AssertionError</failure></testcase></testsuite></testsuites>

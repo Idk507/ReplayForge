@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6" time="18.138" timestamp="2026-10-28T11:34:02.276491+05:30" hostname="dhanu"><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_unowned_run_before_reading_phase_rows" time="3.229" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_requires_durable_baseline_preparation_and_assessor" time="2.780" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_test_transport_trust" time="2.539" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_stale_worker_fence" time="2.415" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_revoked_repository_consent" time="2.529" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run" time="2.450"><failure message="services.persistence.store.StoreError: GATE_BASELINE_EVIDENCE_MISSING">store = &lt;services.persistence.store.Store object at 0x0000015882D4DA00&gt;
+
+    def test_production_verification_finalizes_complete_four_phase_run(store):
+        """Positive acceptance; fixture records are synthetic and test-only."""
+        lease, owner, run, journals, receipt_verifier = inputs(store, include_suite=True)
+        producer = _producer(store, receipt_verifier)
+    
+        # Start from the repository's existing durable replay factory. The missing
+        # baseline/materialization records are intentionally surfaced by the real
+        # production loader before completing this fixture.
+&gt;       producer.artifacts(lease, owner)
+
+tests\integration\test_production_verification_loader.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\orchestrator\production_verification.py:180: in artifacts
+    return self._load(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.orchestrator.production_verification.ProductionGateProducer object at 0x00000158835C97C0&gt;
+run_id = UUID('952d6310-02a8-4bcd-afd0-361fb2937f78')
+owner = UUID('f1a9917c-b635-487f-8d7f-87f750aedca1')
+
+    def _load(
+        self,
+        run_id: UUID,
+        owner: UUID,
+        *,
+        require_bundle: bool,
+        allow_terminal: bool = False,
+        lease: Lease | None = None,
+    ) -&gt; _Loaded:
+        run = self.store.get(run_id, owner)
+        allowed_stages = {Stage.VERIFYING}
+        if allow_terminal:
+            allowed_stages.update(
+                {Stage.VERIFIED, Stage.NOT_VERIFIED, Stage.INCONCLUSIVE}
+            )
+        if (
+            run.current_stage not in allowed_stages
+            or run.cancellation_requested
+            or run.source_manifest_ref is None
+            or run.reproduction_test_ref is None
+            or not run.patch_attempt_refs
+            or run.baseline_result_ref is None
+        ):
+            raise StoreError("GATE_RUN_NOT_READY")
+        with self.store._connection() as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            now_row = conn.execute("SELECT clock_timestamp() AS now").fetchone()
+            scope_row = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            if now_row is None or not isinstance(now_row["now"], datetime):
+                raise StoreError("GATE_CLOCK_INVALID")
+            if scope_row is None:
+                raise StoreError("GATE_CONSENT_DENIED")
+            grant = RepositoryGrant.model_validate(scope_row["grant_json"])
+            if not admit(grant, owner, run.repository_id, run.source_commit).allowed:
+                raise StoreError("GATE_CONSENT_DENIED")
+            if lease is not None:
+                active_lease = conn.execute(
+                    "SELECT 1 FROM job_leases WHERE run_id=%s AND worker_id=%s "
+                    "AND token=%s AND status='leased' "
+                    "AND leased_until&gt;clock_timestamp()",
+                    (run_id, lease.worker_id, lease.token),
+                ).fetchone()
+                if active_lease is None:
+                    raise StoreError("LEASE_LOST")
+            reservation = conn.execute(
+                "SELECT payload,digest,from_version,to_version,"
+                "expires_at&gt;clock_timestamp() AS active "
+                "FROM replay_reservations WHERE run_id=%s",
+                (run_id,),
+            ).fetchone()
+            if reservation is None or not reservation["active"]:
+                raise StoreError("GATE_REPLAY_RESERVATION_MISSING")
+            from services.persistence.replay import _decode as decode_actions
+    
+            actions = decode_actions(reservation["payload"], reservation["digest"])
+            if (
+                actions.suite_plan is None
+                or actions.suite_execution_id is None
+                or int(str(reservation["to_version"])) &gt; run.version
+                or int(str(reservation["to_version"]))
+                &lt;= int(str(reservation["from_version"]))
+            ):
+                raise StoreError("GATE_SUITE_PHASE_MISSING")
+            baseline_row = conn.execute(
+                "SELECT a.payload,a.digest,i.action_digest,i.to_version,"
+                "i.reserved_seconds,s.payload AS receipt_payload,s.digest AS "
+                "receipt_digest,s.report_payload,b.payload AS preparation_payload,"
+                "b.digest AS preparation_digest,b.expires_at&gt;clock_timestamp() AS "
+                "preparation_active,x.capability_payload,x.capability_ref,x.plan_ref,"
+                "x.runner_id,x.configuration_ref,x.origin,"
+                "x.expires_at&gt;clock_timestamp() "
+                "AS submission_active FROM baseline_actions a JOIN baseline_receipts s "
+                "USING(execution_id) JOIN baseline_submissions x USING(execution_id) "
+                "JOIN baseline_preparations b USING(execution_id) "
+                "JOIN baseline_dispatch_intents i USING(execution_id) "
+                "WHERE a.execution_id=%s "
+                "AND a.run_id=%s AND a.expires_at&gt;clock_timestamp() "
+                "AND s.expires_at&gt;clock_timestamp()",
+                (actions.baseline_execution_id, run_id),
+            ).fetchone()
+            if baseline_row is None:
+&gt;               raise StoreError("GATE_BASELINE_EVIDENCE_MISSING")
+E               services.persistence.store.StoreError: GATE_BASELINE_EVIDENCE_MISSING
+
+services\orchestrator\production_verification.py:344: StoreError</failure></testcase></testsuite></testsuites>

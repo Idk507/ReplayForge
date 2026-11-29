@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="5" time="7.033" timestamp="2026-10-26T21:13:02.710748+05:30" hostname="dhanu"><testcase classname="tests.integration.test_image_import_journal" name="test_uncertain_submission_is_sticky_across_restart" time="1.672" /><testcase classname="tests.integration.test_image_import_journal" name="test_provider_rejection_is_durable_and_does_not_retry" time="0.277"><failure message="services.persistence.store.StoreError: DB_FAILURE_23514">store = &lt;services.persistence.store.Store object at 0x000002C16CB78AD0&gt;
+
+    def test_provider_rejection_is_durable_and_does_not_retry(store: Store) -&gt; None:
+        original_plan = plan()
+        journal = ImageImportJournal(store, PROJECT, original_plan)
+        assert journal.claim(journal.request_digest) is True
+&gt;       journal.diagnostic(diagnostic("PROVIDER_REJECTED", journal.request_digest))
+
+tests\integration\test_image_import_journal.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\persistence\image_imports.py:164: in diagnostic
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x000002C16CB78AD0&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_23514
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_image_import_journal" name="test_operation_and_terminal_result_recover_exact_binding" time="0.724" /><testcase classname="tests.integration.test_image_import_journal" name="test_wrong_operation_and_wrong_result_binding_are_rejected" time="0.304" /><testcase classname="tests.integration.test_image_import_journal" name="test_event_corruption_is_detected_on_recovery" time="0.559" /></testsuite></testsuites>

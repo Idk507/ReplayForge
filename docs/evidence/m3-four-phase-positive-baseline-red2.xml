@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6" time="18.761" timestamp="2026-10-28T11:38:17.978848+05:30" hostname="dhanu"><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_unowned_run_before_reading_phase_rows" time="3.377" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_requires_durable_baseline_preparation_and_assessor" time="2.594" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_test_transport_trust" time="2.437" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_stale_worker_fence" time="2.582" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_revoked_repository_consent" time="3.027" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run" time="2.837"><failure message="services.persistence.store.StoreError: GATE_RUN_NOT_READY">store = &lt;services.persistence.store.Store object at 0x000001CF22C47410&gt;
+
+    def test_production_verification_finalizes_complete_four_phase_run(store):
+        """Positive acceptance; fixture records are synthetic and test-only."""
+        # Start at the existing source collection factory and persist through the
+        # production source, reproduction and baseline journals. No fixture code is
+        # executed; the signed JUnit is controlled synthetic data.
+        import hashlib
+        from datetime import UTC, datetime
+    
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from psycopg.types.json import Jsonb
+    
+        from packages.contracts.context import ContextBundle
+        from packages.contracts.execution import TestCommandRequest
+        from packages.contracts.repair import ReproductionProposal
+        from packages.contracts.run import Stage
+        from packages.contracts.source import SourceFile, SourceManifest
+        from services.orchestrator.baseline_delivery import receive_baseline
+        from services.orchestrator.baseline_dispatch import dispatch_baseline
+        from services.persistence.baseline import BaselineAction, BaselineJournal
+        from services.persistence.baseline_producer import BaselineProducerJournal
+        from services.persistence.materialization import MaterializationJournal
+        from services.persistence.operations import OperationJournal
+        from services.persistence.reproduction import ReproductionJournal
+        from services.runner.baseline import FailureExpectation
+        from services.runner.commands import plan_pytest
+        from services.runner.materialization import MaterializationResult, prepare_upload
+        from services.runner.prepared import PreparedImageBinding
+        from services.runner.producer import ProducedReceipt
+        from services.runner.receipts import (
+            ExecutionReceipt,
+            ReceiptVerifier,
+            SignedReceipt,
+            canonical,
+            plan_ref,
+        )
+        from services.runner.workspace import WorkspaceMeasurement
+        from tests.contract.test_sandbox_smoke import config
+        from tests.integration.test_postgres import collection_fixture
+        from tests.unit.test_baseline_inspection import XML
+        from tests.unit.test_runner_admission import fixture as capability_fixture
+    
+        owner, state, lease, _ = collection_fixture(store)
+        grant_row = psycopg.connect(
+            os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"], row_factory=dict_row
+        )
+        with grant_row as conn:
+            row = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s",
+                (state.repository_id,),
+            ).fetchone()
+            assert row is not None
+            grant_data = {**row["grant_json"], "approved_paths": ["src/", "tests/"]}
+            conn.execute(
+                "UPDATE repository_grants SET grant_json=%s WHERE id=%s",
+                (Jsonb(grant_data), state.repository_id),
+            )
+        from packages.contracts.repository import RepositoryGrant
+    
+        grant = RepositoryGrant.model_validate(grant_data)
+        src, test = (
+            b"def payment():\n    return True\n",
+            b"def test_payment():\n    assert True\n",
+        )
+        manifest = SourceManifest(
+            repository_id=state.repository_id,
+            source_commit=state.source_commit,
+            root_tree="b" * 40,
+            evidence_origin="REMOTE_SERVICE",
+            observed_at=datetime.now(UTC),
+            trace_id=uuid4(),
+            files=(
+                SourceFile(
+                    path="src/payments.py",
+                    blob_id=hashlib.sha1(
+                        f"blob {len(src)}\0".encode() + src, usedforsecurity=False
+                    ).hexdigest(),
+                    sha256=hashlib.sha256(src).hexdigest(),
+                    size_bytes=len(src),
+                ),
+                SourceFile(
+                    path="tests/test_payments.py",
+                    blob_id=hashlib.sha1(
+                        f"blob {len(test)}\0".encode() + test, usedforsecurity=False
+                    ).hexdigest(),
+                    sha256=hashlib.sha256(test).hexdigest(),
+                    size_bytes=len(test),
+                ),
+            ),
+        )
+        bundle = ContextBundle(
+            source_commit=state.source_commit,
+            commit_identity="GITHUB_HTTPS_METADATA",
+            evidence_origin="REMOTE_SERVICE",
+            sanitized_errors="synthetic checkout incident",
+        )
+        store.advance(lease, Stage.VALIDATING, expected_version=0)
+        store.advance(lease, Stage.QUEUED, expected_version=1)
+        store.advance(lease, Stage.COLLECTING, expected_version=2)
+        run = store.store_context(
+            lease, bundle, expected_version=3, source_manifest=manifest, queue_triage=True
+        )
+        lease = store.claim(uuid4(), triage_only=True, run_id=run.run_id)
+        assert lease is not None
+        reproduction = ReproductionProposal(
+            target_path="tests/test_duplicate_repro.py",
+            behavior="Duplicate payment is rejected",
+            failure_signature="RF_DUPLICATE_TRANSACTION",
+            test_source="def test_duplicate():\n    assert 'RF_DUPLICATE_TRANSACTION'\n",
+        )
+        run = ReproductionJournal(store).retain(
+            lease,
+            owner,
+            reproduction,
+            expected_version=4,
+            finish_job=True,
+            queue_baseline=True,
+        )
+        lease = store.claim(uuid4(), stages=(Stage.REPRODUCING,), run_id=run.run_id)
+        assert lease is not None
+        run = store.get(run.run_id, owner)
+        repro_artifact = ReproductionJournal(store).get(run.run_id, owner)
+        upload = prepare_upload(
+            config().image_uuid,
+            manifest,
+            {"src/payments.py": src, "tests/test_payments.py": test},
+            repro_artifact,
+        )
+        mat = MaterializationJournal(store, origin="REMOTE_SERVICE")
+        assert mat.claim(lease, owner, upload.plan, expected_version=run.version)
+        source_operation = uuid4()
+        mat.operation(lease, owner, upload.plan, source_operation)
+        source_measurement = WorkspaceMeasurement(
+            image_uuid=config().image_uuid,
+            tree_ref=upload.plan.workspace_ref,
+            files=3,
+            bytes_measured=len(src) + len(test) + len(reproduction.test_source),
+            evidence_origin="REMOTE_SERVICE",
+        )
+        source_result = MaterializationResult(
+            plan=upload.plan,
+            operation_id=source_operation,
+            result_image_uuid=config().image_uuid,
+            measurement=source_measurement,
+            observed_at=datetime.now(UTC),
+        )
+        mat.result(lease, owner, upload.plan, source_result)
+        run = store.get(run.run_id, owner)
+        _, profile, _, cap_sign, cap_verifier = capability_fixture("REMOTE_SERVICE")
+        request = TestCommandRequest(
+            run_id=run.run_id,
+            repository_id=run.repository_id,
+            source_commit=run.source_commit,
+            source_manifest_ref=run.source_manifest_ref,
+            reproduction_test_ref=run.reproduction_test_ref,
+            image_digest="sha256:" + "d" * 64,
+            phase="BASELINE",
+            reproduction_path=reproduction.target_path,
+            test_paths=(reproduction.target_path,),
+        )
+        plan = plan_pytest(request, run, grant, owner)
+        plan = plan.model_copy(
+            update={
+                "command_id": "PYTEST_FILES_MEASURED_V1",
+                "argv": (plan.argv[0], "-B", *plan.argv[1:]),
+            }
+        )
+        execution = uuid4()
+        action = BaselineAction(
+            execution_id=execution,
+            plan=plan,
+            source_tree_ref=upload.plan.workspace_ref,
+            expected=FailureExpectation(
+                test_name="test_duplicate", assertion_marker="RF_DUPLICATE_TRANSACTION"
+            ),
+        )
+        BaselineJournal(store).record_action(
+            lease, owner, action, expected_version=run.version
+        )
+        base_private = Ed25519PrivateKey.generate()
+        binding = PreparedImageBinding(
+            plan_ref=plan_ref(plan),
+            execution_id=execution,
+            tree_ref=upload.plan.workspace_ref,
+            image_uuid=config().image_uuid,
+            image_digest=plan.request.image_digest,
+            runner_id=profile.runner_id,
+            configuration_ref=profile.configuration_ref,
+        )
+        base_journal = BaselineProducerJournal(
+            store,
+            lease,
+            owner,
+            binding,
+            receipt_key_id="synthetic-collector",
+            receipt_public_key=base_private.public_key(),
+            origin="REMOTE_SERVICE",
+            expected_version=run.version + 1,
+        )
+    
+        class BaseBackend:
+            origin = "REMOTE_SERVICE"
+            runner_id = profile.runner_id
+            configuration_ref = profile.configuration_ref
+    
+            def submit(self, _plan, _execution, _tree):
+                base_journal.retain_preparation(source_measurement)
+                return base_operation
+    
+        base_operation = uuid4()
+        dispatch_baseline(
+            store,
+            lease,
+            owner,
+            execution,
+            cap_sign(),
+            cap_verifier,
+            BaseBackend(),
+            expected_version=run.version,
+            allow_live=True,
+        )
+        reserved = store.get(run.run_id, owner)
+        OperationJournal(store).record(
+            lease,
+            owner,
+            execution,
+            provider="NEBIUS_CONTREE",
+            phase="COMPUTE_TERMINAL",
+            expected_version=reserved.version,
+            operation_id=base_operation,
+        )
+        fail_xml = XML.replace(b"tests.test_regression", b"tests.test_duplicate_repro")
+        fail_payload = ExecutionReceipt(
+            execution_id=execution,
+            run_id=run.run_id,
+            plan_ref=plan_ref(plan),
+            source_tree_ref=source_measurement.tree_ref,
+            final_tree_ref=source_measurement.tree_ref,
+            junit_ref="sha256:" + hashlib.sha256(fail_xml).hexdigest(),
+            origin="REMOTE_SERVICE",
+            observed_at=datetime.now(UTC),
+            exit_code=1,
+            terminal=True,
+            timed_out=False,
+        )
+        fail_unsigned = SignedReceipt(
+            key_id="synthetic-collector", payload=fail_payload, signature="0" * 128
+        )
+        fail_signed = fail_unsigned.model_copy(
+            update={
+                "signature": base_private.sign(
+                    canonical(fail_unsigned, unsigned=True)
+                ).hex()
+            }
+        )
+        base_journal.retain_receipt(
+            ProducedReceipt(
+                operation_id=base_operation,
+                source=source_measurement,
+                final=source_measurement.model_copy(update={"image_uuid": uuid4()}),
+                signed=fail_signed,
+                junit=fail_xml,
+            )
+        )
+        receipt_verifier = ReceiptVerifier(
+            {"synthetic-collector": base_private.public_key()}, origin="REMOTE_SERVICE"
+        )
+        run = receive_baseline(
+            store, lease, owner, execution, fail_signed, fail_xml, receipt_verifier
+        )
+        assert run.current_stage == Stage.PATCHING
+        producer = _producer(
+            store,
+            receipt_verifier,
+            capability_verifier=cap_verifier,
+            runner_id=profile.runner_id,
+            configuration_ref=profile.configuration_ref,
+        )
+&gt;       producer.artifacts(lease, owner)
+
+tests\integration\test_production_verification_loader.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\orchestrator\production_verification.py:180: in artifacts
+    return self._load(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.orchestrator.production_verification.ProductionGateProducer object at 0x000001CF23084CE0&gt;
+run_id = UUID('7837f246-48da-4c06-9d60-67e745a33b8c')
+owner = UUID('1eab15c4-ba8e-4929-a94c-d215b615bca8')
+
+    def _load(
+        self,
+        run_id: UUID,
+        owner: UUID,
+        *,
+        require_bundle: bool,
+        allow_terminal: bool = False,
+        lease: Lease | None = None,
+    ) -&gt; _Loaded:
+        run = self.store.get(run_id, owner)
+        allowed_stages = {Stage.VERIFYING}
+        if allow_terminal:
+            allowed_stages.update(
+                {Stage.VERIFIED, Stage.NOT_VERIFIED, Stage.INCONCLUSIVE}
+            )
+        if (
+            run.current_stage not in allowed_stages
+            or run.cancellation_requested
+            or run.source_manifest_ref is None
+            or run.reproduction_test_ref is None
+            or not run.patch_attempt_refs
+            or run.baseline_result_ref is None
+        ):
+&gt;           raise StoreError("GATE_RUN_NOT_READY")
+E           services.persistence.store.StoreError: GATE_RUN_NOT_READY
+
+services\orchestrator\production_verification.py:283: StoreError</failure></testcase></testsuite></testsuites>

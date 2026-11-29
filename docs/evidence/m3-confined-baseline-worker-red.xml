@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="4" time="2.310" timestamp="2026-10-27T06:20:17.093406+05:30" hostname="dhanu"><testcase classname="tests.integration.test_confined_baseline_worker" name="test_confined_baseline_submits_collects_and_restores_without_reexecution" time="0.717"><failure message="ModuleNotFoundError: No module named 'services.orchestrator.confined_baseline'">store = &lt;services.persistence.store.Store object at 0x0000020720CAE7B0&gt;
+
+    def test_confined_baseline_submits_collects_and_restores_without_reexecution(store):
+&gt;       from services.orchestrator.confined_baseline import advance_confined_baseline
+E       ModuleNotFoundError: No module named 'services.orchestrator.confined_baseline'
+
+tests\integration\test_confined_baseline_worker.py:89: ModuleNotFoundError</failure></testcase><testcase classname="tests.integration.test_confined_baseline_worker" name="test_pending_or_unknown_baseline_never_repeats_post[False]" time="0.002"><failure message="ModuleNotFoundError: No module named 'services.orchestrator.confined_baseline'">store = &lt;services.persistence.store.Store object at 0x0000020720CAE7B0&gt;
+lost = False
+
+    @pytest.mark.parametrize("lost", [False, True])
+    def test_pending_or_unknown_baseline_never_repeats_post(store, lost):
+&gt;       from services.orchestrator.confined_baseline import advance_confined_baseline
+E       ModuleNotFoundError: No module named 'services.orchestrator.confined_baseline'
+
+tests\integration\test_confined_baseline_worker.py:105: ModuleNotFoundError</failure></testcase><testcase classname="tests.integration.test_confined_baseline_worker" name="test_pending_or_unknown_baseline_never_repeats_post[True]" time="0.001"><failure message="ModuleNotFoundError: No module named 'services.orchestrator.confined_baseline'">store = &lt;services.persistence.store.Store object at 0x0000020720CAE7B0&gt;
+lost = True
+
+    @pytest.mark.parametrize("lost", [False, True])
+    def test_pending_or_unknown_baseline_never_repeats_post(store, lost):
+&gt;       from services.orchestrator.confined_baseline import advance_confined_baseline
+E       ModuleNotFoundError: No module named 'services.orchestrator.confined_baseline'
+
+tests\integration\test_confined_baseline_worker.py:105: ModuleNotFoundError</failure></testcase><testcase classname="tests.integration.test_confined_baseline_worker" name="test_produced_baseline_delivery_rejects_test_evidence" time="0.001"><failure message="ModuleNotFoundError: No module named 'services.orchestrator.confined_baseline'">store = &lt;services.persistence.store.Store object at 0x0000020720CAE7B0&gt;
+
+    def test_produced_baseline_delivery_rejects_test_evidence(store):
+&gt;       from services.orchestrator.confined_baseline import advance_confined_baseline
+E       ModuleNotFoundError: No module named 'services.orchestrator.confined_baseline'
+
+tests\integration\test_confined_baseline_worker.py:117: ModuleNotFoundError</failure></testcase></testsuite></testsuites>

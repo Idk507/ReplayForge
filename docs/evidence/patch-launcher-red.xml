@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="2.095" timestamp="2026-10-25T21:16:29.829056+05:30" hostname="dhanu"><testcase classname="tests.unit.test_source_broker" name="test_patch_launcher_passes_explicit_mode_and_only_worker_model_credentials" time="0.030"><failure message="SystemExit: 2">tmp_path = WindowsPath('C:/Users/dhanu/AppData/Local/Temp/pytest-of-dhanu/pytest-115/test_patch_launcher_passes_exp0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002BFFDBFA450&gt;
+
+    def test_patch_launcher_passes_explicit_mode_and_only_worker_model_credentials(tmp_path, monkeypatch):
+        from types import SimpleNamespace
+        from scripts import launch_authenticated_worker as launch
+        path = tmp_path / ".env.worker"
+        path.write_text("REPLAYFORGE_DATABASE_URL=host=127.0.0.1 dbname=demo user=worker password=synthetic\n"
+            "REPLAYFORGE_COLLECTION_WORKER_KEY=" + "s"*43 + "\nNEBIUS_API_KEY=synthetic-only\n")
+        monkeypatch.setenv("GITHUB_CLIENT_SECRET", "not-forwarded")
+        captured = []
+        def start(command, **kwargs):
+            captured.append((command, kwargs['env']))
+            return SimpleNamespace(returncode=0)
+        monkeypatch.setattr(launch.subprocess, "run", start)
+        monkeypatch.setattr("sys.argv", ["launch", "--run", "--env-file", str(path), "--patch",
+            "--allow-live-inference", "--estimated-call-microusd", "1"])
+&gt;       assert launch.main() == 0
+               ^^^^^^^^^^^^^
+
+tests\unit\test_source_broker.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\launch_authenticated_worker.py:41: in main
+    args = p.parse_args()
+           ^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\argparse.py:1908: in parse_args
+    self.error(msg)
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\argparse.py:2650: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = ArgumentParser(prog='launch', usage=None, description='Explicit local launcher: pass only collection workload credentials to worker.', formatter_class=&lt;class 'argparse.HelpFormatter'&gt;, conflict_handler='error', add_help=True)
+status = 2, message = 'launch: error: unrecognized arguments: --patch\n'
+
+    def exit(self, status=0, message=None):
+        if message:
+            self._print_message(message, _sys.stderr)
+&gt;       _sys.exit(status)
+E       SystemExit: 2
+
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\argparse.py:2637: SystemExit</failure></testcase></testsuite></testsuites>

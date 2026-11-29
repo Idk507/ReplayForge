@@ -1,0 +1,28 @@
+<testsuites id="" name="" tests="12" failures="0" skipped="0" errors="0" time="23.561708">
+<testsuite name="workbench.spec.ts" timestamp="2026-10-27T12:44:21.736Z" hostname="" tests="12" failures="0" skipped="0" time="19.503" errors="0">
+<testcase name="bridge rejects foreign origin, host, path and malformed query before network" classname="workbench.spec.ts" time="0.014">
+</testcase>
+<testcase name="local bridge allows only a digest-bound source-manifest read" classname="workbench.spec.ts" time="0.023">
+</testcase>
+<testcase name="SSE cursor ignores replayed IDs and rejects ID/body mismatch" classname="workbench.spec.ts" time="0.022">
+</testcase>
+<testcase name="synthetic contract: reconnect preserves cursor, missing gates stay missing, mobile has no overflow" classname="workbench.spec.ts" time="13.096">
+</testcase>
+<testcase name="synthetic contract: provider failure has a readable retry state" classname="workbench.spec.ts" time="0.501">
+</testcase>
+<testcase name="real local API: create, inspect persisted events, cancel and reload" classname="workbench.spec.ts" time="1.868">
+</testcase>
+<testcase name="synthetic contract: rejected gate, inert diff and hash-checked artifact preview" classname="workbench.spec.ts" time="0.688">
+</testcase>
+<testcase name="retained live research archive: timeline shows source, title and timestamp without a provider request" classname="workbench.spec.ts" time="0.658">
+</testcase>
+<testcase name="queued incident explains worker handoff without claiming execution" classname="workbench.spec.ts" time="0.648">
+</testcase>
+<testcase name="source acquisition is inspectable without exposing source bytes or changing missing gates" classname="workbench.spec.ts" time="0.647">
+</testcase>
+<testcase name="synthetic TRIAGING checkpoint explains missing execution evidence" classname="workbench.spec.ts" time="0.593">
+</testcase>
+<testcase name="synthetic REPRODUCING checkpoint explains missing execution evidence" classname="workbench.spec.ts" time="0.745">
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,49 @@
+{
+  "observed_at_utc": "2026-10-28T01:08:24.911011+00:00",
+  "source_database": "rf_auth_local_d448de3d7a19",
+  "source_host": "127.0.0.1",
+  "source_port": 5432,
+  "source_revision": "0031",
+  "source_database_size_bytes": 10581695,
+  "backup_format": "PostgreSQL custom archive, preserves owners and ACL",
+  "backup_path": "C:\\Users\\dhanu\\AppData\\Local\\ReplayForge\\backups\\replayforge-rf_auth_local_d448de3d7a19-owned-20261028T010717Z.dump",
+  "backup_bytes": 127279,
+  "backup_sha256": "d7e326454eba0d4c5df577af4d07d0f6344ad71c690c84b350656d880ad9a434",
+  "archive_listing_database_match": true,
+  "restore_test": "PASS",
+  "restored_revision": "0031",
+  "restore_target": "uniquely named disposable database, removed after validation",
+  "restored_table_counts": {
+    "image_import_attempts": 1,
+    "image_import_events": 3,
+    "baseline_action_events": 0
+  },
+  "restored_image_event_count": 3,
+  "restored_image_event_hashes_valid": true,
+  "disposable_migration_test": "PASS",
+  "disposable_migration_revision": "0036",
+  "disposable_migration_test_date": "2026-10-29",
+  "disposable_migration_effective_role": "rf_migrate_d448de3d7a19",
+  "disposable_migration_preserved_image_attempts": 1,
+  "disposable_migration_preserved_image_events": 3,
+  "disposable_migration_v5_columns_present": true,
+  "disposable_migration_database_dropped_after_verification": true,
+  "disposable_schema_grant": "mirrored verified original USAGE/CREATE grant; disposable DB only",
+  "disposable_baseline_tables_present": true,
+  "disposable_journal_writer_new_event_kind": "PASS: UPLOAD_INTENT inserted and committed; UNSAFE_KIND rejected",
+  "backup_acl": "current Windows user and SYSTEM only",
+  "pg_dump_version": "pg_dump (PostgreSQL) 18.6",
+  "restored_table_owners": {
+    "alembic_version": "rf_migrate_d448de3d7a19",
+    "image_import_attempts": "rf_migrate_d448de3d7a19",
+    "image_import_events": "rf_migrate_d448de3d7a19"
+  },
+  "restore_matches_source_counts_readonly": true,
+  "commands": {
+    "backup": "pg_dump --no-password --host 127.0.0.1 --port 5432 --username postgres --format=custom --file <protected-backup-path> rf_auth_local_d448de3d7a19",
+    "backup_credential_handling": "PGPASSWORD supplied only in the pg_dump child environment; omitted from argv, output, and evidence",
+    "archive_check": "pg_restore --list <protected-backup-path>; verify archive dbname matches rf_auth_local_d448de3d7a19",
+    "restore_check": "pg_restore --exit-on-error --dbname <unique-disposable-database-conninfo> <protected-backup-path>",
+    "migration_rehearsal": "Restore protected backup into unique disposable database using rf_migrate_d448de3d7a19 as pg_restore role; set REPLAYFORGE_MIGRATION_DATABASE_URL only in current process to that disposable connection; run uv run --no-env-file alembic upgrade 0036; verify revision 0036, retained image journal rows/events, and v5 envelope columns; drop only that verified disposable DB"
+  }
+}

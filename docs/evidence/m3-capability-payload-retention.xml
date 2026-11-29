@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="36" time="52.907" timestamp="2026-10-28T08:39:16.543469+05:30" hostname="dhanu"><testcase classname="tests.integration.test_baseline_dispatch" name="test_real_rest_serializer_preserves_report_and_denies_guest_network" time="1.785" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_baseline_submission_is_one_shot_across_restart[False]" time="1.369" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_baseline_submission_is_one_shot_across_restart[True]" time="0.959" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_baseline_crash_and_legacy_operation_boundaries[reservation]" time="1.206" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_baseline_crash_and_legacy_operation_boundaries[legacy]" time="0.958" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_baseline_crash_and_legacy_operation_boundaries[raced]" time="1.165" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_concurrent_baseline_dispatch_calls_provider_once" time="0.905" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_denied_baseline_never_reaches_provider[live]" time="0.385" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_denied_baseline_never_reaches_provider[runner]" time="0.471" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_denied_baseline_never_reaches_provider[configuration]" time="0.475" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_denied_baseline_never_reaches_provider[assessment]" time="0.458" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_denied_baseline_never_reaches_provider[cancel]" time="0.574" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_denied_baseline_never_reaches_provider[version]" time="0.834" /><testcase classname="tests.integration.test_baseline_dispatch" name="test_claim_binding_tampering_and_runtime_mutation_are_denied" time="1.320"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'ARCHIVE_BASELINE'&#10;  Actual message: 'ARCHIVE_CAPABILITY_PAYLOADS_BEFORE_DOWNGRADE'">store = &lt;services.persistence.store.Store object at 0x000001C96515BEC0&gt;
+
+    def test_claim_binding_tampering_and_runtime_mutation_are_denied(store):
+        from alembic import command
+        from alembic.config import Config
+    
+        journal, lease, owner, run, action, *_ = baseline_journal_fixture(store)
+        journal.record_action(lease, owner, action, expected_version=0)
+        _, profile, _, sign, verifier = fixture("REMOTE_SERVICE")
+        backend = FakeBackend(profile)
+        dispatch_baseline(
+            store,
+            lease,
+            owner,
+            action.execution_id,
+            sign(),
+            verifier,
+            backend,
+            expected_version=0,
+        )
+        with psycopg.connect(store.dsn) as c:
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                c.execute(
+                    "DELETE FROM baseline_submissions WHERE execution_id=%s",
+                    (action.execution_id,),
+                )
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as c:
+            c.execute(
+                "UPDATE baseline_submissions SET configuration_ref=%s "
+                "WHERE execution_id=%s",
+                ("sha256:" + "f" * 64, action.execution_id),
+            )
+        with pytest.raises(StoreError, match="CONFLICT"):
+            dispatch_baseline(
+                store,
+                lease,
+                owner,
+                action.execution_id,
+                sign(),
+                verifier,
+                backend,
+                expected_version=1,
+            )
+        assert len(backend.calls) == 1
+        with pytest.raises(RuntimeError, match="ARCHIVE_BASELINE"):
+&gt;           command.downgrade(Config("alembic.ini"), "0027")
+
+tests\integration\test_baseline_dispatch.py:292: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\alembic\command.py:530: in downgrade
+    script.run_env()
+.venv\Lib\site-packages\alembic\script\base.py:545: in run_env
+    util.load_python_file(self.dir, "env.py")
+.venv\Lib\site-packages\alembic\util\pyfiles.py:116: in load_python_file
+    module = load_module_py(module_id, path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\alembic\util\pyfiles.py:136: in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen importlib._bootstrap_external&gt;:999: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:488: in _call_with_frames_removed
+    ???
+migrations\env.py:20: in &lt;module&gt;
+    context.run_migrations()
+&lt;string&gt;:8: in run_migrations
+    ???
+.venv\Lib\site-packages\alembic\runtime\environment.py:946: in run_migrations
+    self.get_context().run_migrations(**kw)
+.venv\Lib\site-packages\alembic\runtime\migration.py:627: in run_migrations
+    step.migration_fn(**kw)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def downgrade() -&gt; None:
+        if (
+            op.get_bind()
+            .exec_driver_sql(
+                "SELECT EXISTS(SELECT 1 FROM baseline_submissions "
+                "WHERE capability_payload IS NOT NULL) OR "
+                "EXISTS(SELECT 1 FROM replay_submissions "
+                "WHERE capability_payload IS NOT NULL)"
+            )
+            .scalar()
+        ):
+&gt;           raise RuntimeError("ARCHIVE_CAPABILITY_PAYLOADS_BEFORE_DOWNGRADE")
+E           RuntimeError: ARCHIVE_CAPABILITY_PAYLOADS_BEFORE_DOWNGRADE
+
+migrations\versions\0035_capability_attestation_payload.py:39: RuntimeError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x000001C96515BEC0&gt;
+
+    def test_claim_binding_tampering_and_runtime_mutation_are_denied(store):
+        from alembic import command
+        from alembic.config import Config
+    
+        journal, lease, owner, run, action, *_ = baseline_journal_fixture(store)
+        journal.record_action(lease, owner, action, expected_version=0)
+        _, profile, _, sign, verifier = fixture("REMOTE_SERVICE")
+        backend = FakeBackend(profile)
+        dispatch_baseline(
+            store,
+            lease,
+            owner,
+            action.execution_id,
+            sign(),
+            verifier,
+            backend,
+            expected_version=0,
+        )
+        with psycopg.connect(store.dsn) as c:
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                c.execute(
+                    "DELETE FROM baseline_submissions WHERE execution_id=%s",
+                    (action.execution_id,),
+                )
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as c:
+            c.execute(
+                "UPDATE baseline_submissions SET configuration_ref=%s "
+                "WHERE execution_id=%s",
+                ("sha256:" + "f" * 64, action.execution_id),
+            )
+        with pytest.raises(StoreError, match="CONFLICT"):
+            dispatch_baseline(
+                store,
+                lease,
+                owner,
+                action.execution_id,
+                sign(),
+                verifier,
+                backend,
+                expected_version=1,
+            )
+        assert len(backend.calls) == 1
+&gt;       with pytest.raises(RuntimeError, match="ARCHIVE_BASELINE"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'ARCHIVE_BASELINE'
+E         Actual message: 'ARCHIVE_CAPABILITY_PAYLOADS_BEFORE_DOWNGRADE'
+
+tests\integration\test_baseline_dispatch.py:291: AssertionError</failure></testcase><testcase classname="tests.integration.test_replay_dispatch" name="test_submit_once_and_restart_discovers_known_operation[CANDIDATE]" time="2.219" /><testcase classname="tests.integration.test_replay_dispatch" name="test_submit_once_and_restart_discovers_known_operation[CLEAN_REPLAY]" time="1.669" /><testcase classname="tests.integration.test_replay_dispatch" name="test_existing_suite_dispatch_is_distinct_and_restart_safe" time="2.171" /><testcase classname="tests.integration.test_replay_dispatch" name="test_concurrent_claims_never_duplicate_external_call" time="1.757" /><testcase classname="tests.integration.test_replay_dispatch" name="test_uncertain_submission_is_sticky_across_restart[TimeoutError]" time="2.303" /><testcase classname="tests.integration.test_replay_dispatch" name="test_uncertain_submission_is_sticky_across_restart[ConnectionError]" time="1.563" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[owner]" time="1.350" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[lease]" time="1.571" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[version]" time="1.518" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[cancel]" time="1.304" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[consent]" time="1.735" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[signature]" time="2.039" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[capability]" time="1.606" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[runner]" time="1.716" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[configuration]" time="1.380" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[live]" time="1.277" /><testcase classname="tests.integration.test_replay_dispatch" name="test_denials_never_call_port_or_create_submission[rollback]" time="1.483" /><testcase classname="tests.integration.test_replay_dispatch" name="test_stale_worker_after_io_retains_unknown_intent_and_never_resubmits" time="1.408" /><testcase classname="tests.integration.test_replay_dispatch" name="test_result_audit_failure_rolls_back_binding_but_keeps_sticky_claim" time="1.969" /><testcase classname="tests.integration.test_replay_dispatch" name="test_same_provider_operation_cannot_bind_both_phases" time="2.427" /><testcase classname="tests.integration.test_replay_dispatch" name="test_runtime_cannot_modify_submission_history[replay_submissions]" time="1.561" /><testcase classname="tests.integration.test_replay_dispatch" name="test_runtime_cannot_modify_submission_history[replay_submission_results]" time="1.491" /></testsuite></testsuites>

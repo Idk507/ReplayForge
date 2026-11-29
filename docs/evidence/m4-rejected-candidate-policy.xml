@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="0.115" timestamp="2026-10-28T20:39:53.092147+05:30" hostname="dhanu"><testcase classname="tests.unit.test_publication_patch" name="test_publication_rejects_candidate_that_edits_regression_test" time="0.005" /></testsuite></testsuites>

@@ -1,0 +1,224 @@
+{
+  "observed_at": "2026-10-28",
+  "mode": "read_only_live_postgresql_check",
+  "database": "rf_auth_local_d448de3d7a19",
+  "connected_role": "rf_collect_f5138c9bd328",
+  "configuration_inspection": {
+    "dotenv_is_automatically_loaded": false,
+    "process_database_url_variables_present": false,
+    "dotenv_roles": {
+      ".env:REPLAYFORGE_DATABASE_URL": "rf_api_d448de3d7a19",
+      ".env:REPLAYFORGE_AUTH_DATABASE_URL": "rf_identity_d448de3d7a19",
+      ".env:REPLAYFORGE_AUTH_SETUP_MIGRATION_DATABASE_URL": "rf_migrate_d448de3d7a19",
+      ".env.worker:REPLAYFORGE_DATABASE_URL": "rf_collect_f5138c9bd328"
+    },
+    "REPLAYFORGE_IMAGE_IMPORT_DATABASE_URL": "configured in .env; direct connection verified as rf_image_journal_writer",
+    "role_names_only": true
+  },
+  "writer_identity_assessment": {
+    "implementation": "ImageImportJournal accepts a Store; scripts/import_runner_image.py obtains the journal store from REPLAYFORGE_IMAGE_IMPORT_DATABASE_URL.",
+    "dedicated_url_configured": true,
+    "visible_rf_roles": [
+      "rf_api_d448de3d7a19",
+      "rf_app_60f56d9fad834e1785c8a11c44be5b25",
+      "rf_collect_f5138c9bd328",
+      "rf_identity_d448de3d7a19",
+      "rf_migrate_d448de3d7a19",
+      "rf_test_60f56d9fad834e1785c8a11c44be5b25",
+      "rf_image_journal_writer"
+    ],
+    "existing_journal_specific_role": true,
+    "observed_rf_role_memberships": [],
+    "conclusion": "The dedicated writer URL is configured and direct read-only login succeeded as rf_image_journal_writer. Exact scoped privileges are effective. One previous failed OCI import remains; no matching pytest preparation intent exists."
+  },
+  "schema": {
+    "attempts_owner": "rf_migrate_d448de3d7a19",
+    "events_owner": "rf_migrate_d448de3d7a19",
+    "row_level_security": false,
+    "force_row_level_security": false,
+    "policies": [],
+    "triggers": [],
+    "rf_collect_schema_usage": true,
+    "rf_collect_schema_create": false
+  },
+  "migration_revision_read_only": {
+    "connection_role": "rf_migrate_d448de3d7a19",
+    "database": "rf_auth_local_d448de3d7a19",
+    "database_revision": "0031",
+    "checkout_head_revision": "0033",
+    "command": "uv run --no-env-file python - (read-only SELECT through REPLAYFORGE_AUTH_SETUP_MIGRATION_DATABASE_URL); uv run --no-env-file alembic heads",
+    "result": "0031 on the intended database; 0033 is local code head. No migration was applied."
+  },
+  "table_privileges": {
+    "public.image_import_attempts": {
+      "select": true,
+      "insert": true,
+      "update_table": false,
+      "update_columns": {
+        "state": false,
+        "operation_id": false,
+        "result_status": false,
+        "result_image_uuid": false,
+        "updated_at": false
+      },
+      "delete": false
+    },
+    "public.image_import_events": {
+      "select": true,
+      "insert": true,
+      "update": false,
+      "delete": false
+    }
+  },
+  "other_privileges": {
+    "owned_sequences": 0,
+    "user_triggers": 0,
+    "clock_timestamp_execute": true,
+    "custom_sequence_or_function_grants_required": false
+  },
+  "required_least_privilege_contract": {
+    "database": "CONNECT on rf_auth_local_d448de3d7a19",
+    "schema": "USAGE on public; no CREATE",
+    "attempts": "SELECT, INSERT, and column-scoped UPDATE on state, operation_id, result_status, result_image_uuid, updated_at only",
+    "events": "SELECT, INSERT only",
+    "delete": "none",
+    "sequence_grants": "none observed/required",
+    "custom_function_grants": "none observed/required"
+  },
+  "read_only_history_reconciliation": {
+    "project_history_count": 1,
+    "existing_attempt_id": "dfef78f7-c4a6-420f-b279-85e7853f4e49",
+    "existing_state": "TERMINAL",
+    "existing_operation_id": "01a17900-0b82-7006-9584-77d718afd5fa",
+    "matching_pytest_preparation_intent": false,
+    "request_digest_checked": "15a1b4350b2a18cf64c2e274dc692bcdf594ddeb801e0552bd8a0b92744d414f",
+    "source_digest_checked": "5afa068f938625fde9e38cdb32747b79c105986bf4866e8828886d106adf2126",
+    "classification": "The one project record is the prior failed OCI import; it is not the pytest wheel preparation. No intent was inserted or changed."
+  },
+  "disposable_postgres_test": {
+    "command": "uv run --no-env-file python -m scripts.test_postgres --pytest-target tests/integration/test_image_import_journal.py --evidence-name m3-image-preparation-upload-journal-final.xml --timeout-seconds 180",
+    "result": "Earlier contract recheck: 10 passed. Updated upload-event implementation: 13 passed, 0 failed, 1 existing Starlette/AnyIO deprecation warning; exit 0.",
+    "junit_evidence": "docs/evidence/m3-image-preparation-upload-journal-final.xml",
+    "covers": [
+      "append-only event behavior and scoped attempt mutation",
+      "intent-to-operation binding",
+      "restart recovery",
+      "uncertain submission does not duplicate POST"
+    ]
+  },
+  "implementation_closeout": {
+    "added_offline_default_cli": "scripts/prepare_nebius_pytest_image.py",
+    "added_forward_migration": "migrations/versions/0033_image_preparation_upload_events.py",
+    "upload_and_spawn_intents": "Each wheel intent is committed before upload; verified UUID/hash results and the exact spawn intent are appended before spawn. A pending/uncertain upload remains sticky and cannot be resubmitted.",
+    "latest_junit_evidence": "docs/evidence/m3-image-preparation-upload-journal-final.xml",
+    "cli_junit_evidence": "docs/evidence/m3-image-preparation-cli-checkpoint.xml",
+    "cli_unit_result": "30 passed, exit 0",
+    "offline_cli_result": "NOT_RUN with DENY_REMOTE_ACTION_NOT_SELECTED, exit 0, no credentials required or provider requests",
+    "offline_cli_evidence": "docs/evidence/m3-image-preparation-cli-preflight.json",
+    "administrator_template": "docs/evidence/m3-image-journal-admin-grants.sql"
+  },
+  "remote_mutation": "none",
+  "nebius_post_submitted": false,
+  "remaining_blocker": "Direct journal writer connection and read-only history reconciliation now pass. Intended database remains at 0031; reviewed local head is 0033. No verified backup was found in the checked project paths, and migration approval is outstanding. The fresh retained-image operation remains separately billable and unapproved.",
+  "writer_effective_privileges": {
+    "role_attributes": {
+      "login": true,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false
+    },
+    "memberships": [],
+    "database_connect": true,
+    "schema_usage": true,
+    "schema_create": false,
+    "attempts": {
+      "select": true,
+      "insert": true,
+      "table_update": false,
+      "delete": false,
+      "truncate": false,
+      "update_columns": {
+        "state": true,
+        "operation_id": true,
+        "result_image_uuid": true,
+        "result_status": true,
+        "updated_at": true
+      }
+    },
+    "events": {
+      "select": true,
+      "insert": true,
+      "update": false,
+      "delete": false,
+      "truncate": false
+    },
+    "owned_sequences": 0,
+    "verified_using": "read-only catalog privilege functions through rf_migrate_d448de3d7a19; not a direct writer login"
+  },
+  "latest_recheck": {
+    "database": "rf_auth_local_d448de3d7a19",
+    "connected_identity": "rf_image_journal_writer",
+    "transaction": "READ ONLY",
+    "revision": "0031 (verified separately with migration-owner connection)",
+    "local_alembic_head": "0033",
+    "direct_writer_login_verified": true,
+    "role_attributes": {
+      "login": true,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false
+    },
+    "database_connect": true,
+    "schema_usage": true,
+    "schema_create": false,
+    "attempts": {
+      "select": true,
+      "insert": true,
+      "table_update": false,
+      "delete": false,
+      "truncate": false,
+      "update_columns": {
+        "state": true,
+        "operation_id": true,
+        "result_status": true,
+        "result_image_uuid": true,
+        "updated_at": true
+      }
+    },
+    "events": {
+      "select": true,
+      "insert": true,
+      "update": false,
+      "delete": false,
+      "truncate": false
+    },
+    "history": [
+      {
+        "attempt_id": "dfef78f7-c4a6-420f-b279-85e7853f4e49",
+        "state": "TERMINAL",
+        "result_status": "FAILED",
+        "operation_id": "01a17900-0b82-7006-9584-77d718afd5fa",
+        "event_kinds": [
+          "INTENT",
+          "OPERATION_KNOWN",
+          "TERMINAL"
+        ],
+        "event_payload_sha256_valid": [
+          true,
+          true,
+          true
+        ],
+        "source_digest": "57d96f71de145a98e7ceca18ee4ade77bba4103a33a72dfaea026b23625c6bf0",
+        "request_digest": "55e73c24b627976bf85ed0f5982a38f80ebfc6ee34b0126bdffe33a600958884"
+      }
+    ],
+    "preparation_source_digest_checked": "5afa068f938625fde9e38cdb32747b79c105986bf4866e8828886d106adf2126",
+    "preparation_request_digest_checked": "15a1b4350b2a18cf64c2e274dc692bcdf594ddeb801e0552bd8a0b92744d414f",
+    "matching_preparation_attempts": 0,
+    "mutations_performed": false
+  }
+}

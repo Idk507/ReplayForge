@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="12" time="15.066" timestamp="2026-10-27T18:00:17.332490+05:30" hostname="dhanu"><testcase classname="tests.integration.test_session_access" name="test_session_connect_run_owner_scope_and_csrf" time="3.083" /><testcase classname="tests.integration.test_session_access" name="test_checkout_path_is_added_only_by_explicit_connection_choice" time="0.435"><failure message="services.auth.github.AuthDenied: AUTH_CONNECTION_CONFLICT">store = &lt;services.persistence.store.Store object at 0x0000015E52E44FB0&gt;
+
+    def test_checkout_path_is_added_only_by_explicit_connection_choice(store):
+        _, _, session, _, access, _ = setup(store)
+&gt;       repo = connect(access, session, include_checkout=True)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_session_access.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_session_access.py:48: in connect
+    return access.connect(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.auth.access.AuthAccess object at 0x0000015E530509B0&gt;
+user = SessionUser(id=UUID('1c3080da-11b3-4b71-bc7b-50b65de1e010'), github_id=123, github_login='person', avatar_url='https://avatars.githubusercontent.com/u/123')
+payload = ConnectRepository(installation_id=7, repository_id=42, source_commit='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', consent=True, private_access_approved=False, include_checkout=True, repository_page=None)
+
+    def connect(self, user: SessionUser, payload: ConnectRepository) -&gt; RepositoryGrant:
+        if not payload.consent:
+            raise AuthDenied("AUTH_CONSENT_REQUIRED")
+        token = self.journal.credential(user.id)
+        with self.client_factory() as client:
+            self._provider(client)
+            repo = client.authorize(
+                token,
+                payload.installation_id,
+                payload.repository_id,
+                page=payload.repository_page,
+            )
+            if repo.private and not payload.private_access_approved:
+                raise AuthDenied("AUTH_PRIVATE_CONSENT_REQUIRED")
+            client.verify_commit(token, repo.full_name, payload.source_commit)
+            origin = client.origin
+        try:
+            grant = RepositoryGrant(
+                repository_id=uuid4(),
+                owner_id=user.id,
+                remote_url="https://github.com/" + repo.full_name,
+                commits=(payload.source_commit,),
+                approved_paths=approved_repository_paths(payload.include_checkout),
+                consent=True,
+                private=repo.private,
+                private_access_approved=payload.private_access_approved,
+            )
+        except ValueError:
+            raise AuthDenied("AUTH_REPOSITORY_DENIED") from None
+        lock = int.from_bytes(
+            sha256(f"{user.id}:{repo.id}:{payload.source_commit}".encode()).digest()[
+                :8
+            ],
+            "big",
+            signed=True,
+        )
+        with self.journal.store._connection() as c:
+            c.execute("SELECT pg_advisory_xact_lock(%s)", (lock,))
+            existing = c.execute(
+                """SELECT x.repository_id,g.grant_json,x.installation_id,x.origin,
+                x.repository_page
+                FROM auth_repository_connections x JOIN repository_grants g
+                ON g.id=x.repository_id
+                WHERE x.user_id=%s AND x.github_repository_id=%s AND x.source_commit=%s
+                AND x.revoked_at IS NULL FOR UPDATE""",
+                (user.id, repo.id, payload.source_commit),
+            ).fetchone()
+            if existing is not None:
+                cached = RepositoryGrant.model_validate(existing["grant_json"])
+                expected = grant.model_copy(
+                    update={"repository_id": cached.repository_id}
+                )
+                if (
+                    cached != expected
+                    or existing["installation_id"] != payload.installation_id
+                    or existing["origin"] != origin
+                ):
+&gt;                   raise AuthDenied("AUTH_CONNECTION_CONFLICT")
+E                   services.auth.github.AuthDenied: AUTH_CONNECTION_CONFLICT
+
+services\auth\access.py:195: AuthDenied</failure></testcase><testcase classname="tests.integration.test_session_access" name="test_current_repository_denial_cannot_be_waived_by_old_consent[removed]" time="1.018" /><testcase classname="tests.integration.test_session_access" name="test_current_repository_denial_cannot_be_waived_by_old_consent[readonly]" time="0.715" /><testcase classname="tests.integration.test_session_access" name="test_current_repository_denial_cannot_be_waived_by_old_consent[write]" time="1.048" /><testcase classname="tests.integration.test_session_access" name="test_repository_connection_idempotent_and_cannot_change_commit_or_owner" time="1.115" /><testcase classname="tests.integration.test_session_access" name="test_session_http_connection_validates_protocol_parameters_and_isolation" time="1.215" /><testcase classname="tests.integration.test_session_access" name="test_disconnect_revokes_worker_consent_and_is_owner_scoped" time="1.901" /><testcase classname="tests.integration.test_session_access" name="test_repository_page_http_and_discovery_errors_do_not_expire_session" time="0.829" /><testcase classname="tests.integration.test_session_access" name="test_paged_connection_pins_head_and_retains_membership_page" time="1.177" /><testcase classname="tests.integration.test_baseline_producer_schema" name="test_baseline_producer_tables_are_append_only_and_bound_to_submission" time="0.327" /><testcase classname="tests.integration.test_baseline_producer_schema" name="test_nonempty_baseline_producer_ledger_refuses_downgrade" time="0.777" /></testsuite></testsuites>

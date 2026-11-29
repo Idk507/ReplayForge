@@ -1,0 +1,7 @@
+{
+  "kind": "image_import_recovery_discovery",
+  "observed_at": "2026-10-26T14:20:43.220830+00:00",
+  "status": "UNAVAILABLE",
+  "error_class": "TypeError",
+  "status_code": null
+}

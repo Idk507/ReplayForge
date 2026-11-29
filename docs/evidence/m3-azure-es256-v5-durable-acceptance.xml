@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="64" time="215.685" timestamp="2026-10-28T23:11:10.855177+05:30" hostname="dhanu"><testcase classname="tests.integration.test_production_verification_loader" name="test_deployment_trust_starts_worker_with_disposable_database" time="0.883" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_unowned_run_before_reading_phase_rows" time="2.299" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_requires_durable_baseline_preparation_and_assessor" time="2.215" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_test_transport_trust" time="1.958" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_incomplete_phase_trust" time="2.810" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_missing_or_mismatched_signer_trust" time="2.248" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_gate_rejects_v4_v5_profile_confusion" time="2.176" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_stale_worker_fence" time="2.123" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_revoked_repository_consent" time="2.065" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[positive]" time="10.105"><properties><property name="synthetic_run_id" value="08ffac34-01da-44f9-bb7a-a3846002dd6e" /><property name="synthetic_envelope_id" value="sha256:c0716b8175c0ceba37c0d1105eb46324f8e839e84cb0ee24220f5a9c8ebbf72a" /><property name="signature_revalidated_independently" value="true" /><property name="verified_transition" value="VERIFIED" /><property name="idempotent_repeat" value="same_ref_same_version_single_row" /><property name="worker_restart_recovered" value="true" /><property name="concurrent_finalizers" value="one_finalized_one_idle" /><property name="cooperative_shutdown" value="true" /><property name="phase_ids_and_operations" value="BASELINE:d59e3793-5253-4572-9eb2-595ba32e1b55:a2a1c067-41a6-4e9c-9f78-1d0da45e68a7;CANDIDATE:9a196bd9-631f-4623-983f-9c803b074da6:e3349c02-06f6-43fb-bc34-2b73df89a244;EXISTING_SUITE:95adecf1-885a-49cf-a47a-4038eabfadfc:aec2c234-475b-4681-aa5f-9b802f346b54;CLEAN_REPLAY:e76ae5e2-5fbc-42b2-b566-5e3587eaf173:d46c5b93-054f-4e40-a18f-7e1493f18aac" /><property name="seven_gates" value="BASELINE_REPRODUCED=PASS,PATCHED_REGRESSION_PASS=PASS,EXISTING_SUITE_PASS=PASS,CLEAN_REPLAY_PASS=PASS,PATCH_SCOPE_PASS=PASS,ARTIFACT_INTEGRITY_PASS=PASS,SECURITY_GATE_PASS=PASS" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[positive_v5]" time="10.210"><properties><property name="v5_envelope_version" value="5" /><property name="v5_canonical_envelope_bytes_persisted" value="true" /><property name="tampered_v5_envelope_rejected" value="true" /><property name="synthetic_run_id" value="f02d4055-c96f-4a2d-88b6-c4b39976f39a" /><property name="synthetic_envelope_id" value="sha256:65f61aade2cfc524b71ea4a9d1a79e74bbfafcd14359626b50b9a142226bed26" /><property name="signature_revalidated_independently" value="true" /><property name="verified_transition" value="VERIFIED" /><property name="idempotent_repeat" value="same_ref_same_version_single_row" /><property name="worker_restart_recovered" value="true" /><property name="concurrent_finalizers" value="one_finalized_one_idle" /><property name="cooperative_shutdown" value="true" /><property name="phase_ids_and_operations" value="BASELINE:550cbc6d-aa22-40e8-b444-22ed337126fe:961be106-1c32-45ce-be22-f77849d93b85;CANDIDATE:6e5a1c45-e01f-48d9-99a9-858f4e2fedbf:cbcc29ab-e35e-46e9-b17d-86fd5f95bb2c;EXISTING_SUITE:193a62ed-d332-46b4-9629-63fe70b20d56:e2942185-b779-4941-b104-42b85cc1cb2a;CLEAN_REPLAY:0818cd26-ac3a-413b-a04b-e05c5641b8c1:605d780b-6a5e-4a46-a72f-d08a6ee2bd28" /><property name="seven_gates" value="BASELINE_REPRODUCED=PASS,PATCHED_REGRESSION_PASS=PASS,EXISTING_SUITE_PASS=PASS,CLEAN_REPLAY_PASS=PASS,PATCH_SCOPE_PASS=PASS,ARTIFACT_INTEGRITY_PASS=PASS,SECURITY_GATE_PASS=PASS" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[missing_phase]" time="8.274"><properties><property name="rejected_invariant" value="missing_phase" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[swapped_provider_operation]" time="7.297"><properties><property name="rejected_invariant" value="swapped_provider_operation" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[wrong_source_commit]" time="8.325"><properties><property name="rejected_invariant" value="wrong_source_commit" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[altered_source_manifest]" time="8.874"><properties><property name="rejected_invariant" value="altered_source_manifest" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[patch_lineage_tamper]" time="8.798"><properties><property name="rejected_invariant" value="patch_lineage_tamper" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[missing_suite_receipt]" time="8.460"><properties><property name="rejected_invariant" value="missing_suite_receipt" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[modified_suite_receipt]" time="7.970"><properties><property name="rejected_invariant" value="modified_suite_receipt" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[tampered_evidence_bundle]" time="8.285"><properties><property name="rejected_invariant" value="tampered_evidence_bundle" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[wrong_runtime_binding]" time="8.283"><properties><property name="rejected_invariant" value="wrong_runtime_binding" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[wrong_image_uuid]" time="8.511"><properties><property name="rejected_invariant" value="wrong_image_uuid" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[wrong_runtime_configuration]" time="8.468"><properties><property name="rejected_invariant" value="wrong_runtime_configuration" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[wrong_workspace_digest]" time="7.998"><properties><property name="rejected_invariant" value="wrong_workspace_digest" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[revoked_consent]" time="7.109"><properties><property name="rejected_invariant" value="revoked_consent" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[expired_assessor]" time="9.147"><properties><property name="rejected_invariant" value="expired_assessor" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[untrusted_collector]" time="8.531"><properties><property name="rejected_invariant" value="untrusted_collector" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[modified_regression_test]" time="8.055"><properties><property name="rejected_invariant" value="modified_regression_test" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[lease_conflict]" time="7.607"><properties><property name="rejected_invariant" value="lease_conflict" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run[budget_violation]" time="7.677"><properties><property name="rejected_invariant" value="budget_violation" /><property name="false_verified_envelope_persisted" value="false" /></properties></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[VERIFIED]" time="1.412" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[NOT_VERIFIED]" time="0.783" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[INCONCLUSIVE]" time="1.038" /><testcase classname="tests.integration.test_verification_journal" name="test_consent_revocation_is_serialized_with_final_gate_acceptance" time="0.620" /><testcase classname="tests.integration.test_verification_journal" name="test_revocation_committed_first_blocks_final_gate_acceptance" time="0.688" /><testcase classname="tests.integration.test_verification_journal" name="test_external_signer_is_wired_to_durable_acceptance" time="0.507" /><testcase classname="tests.integration.test_verification_journal" name="test_persisted_recomputed_digest_cannot_hide_invalid_gate_signature" time="0.653"><failure message="AssertionError: &#10;- VERIFICATION_ENVELOPE_INTEGRITY&#10;+ VERIFICATION_SIGNATURE_INVALID">store = &lt;services.persistence.store.Store object at 0x000001B060D9FB00&gt;
+
+    def test_persisted_recomputed_digest_cannot_hide_invalid_gate_signature(store):
+        import hashlib
+    
+        from services.persistence.verification import (
+            RetainedVerification,
+            VerificationJournal,
+        )
+    
+        lease, owner, run, signed, verifier, context = prepared(store)
+        accepted = accept(
+            VerificationJournal(store),
+            (lease, owner, run, signed, verifier, context),
+        )
+        journal = VerificationJournal(Store(store.dsn))
+        record = journal.get(accepted.run_id, owner)
+        invalid_signed = record.signed.model_copy(update={"signature": "0" * 128})
+        invalid_ref = "sha256:" + hashlib.sha256(canonical(invalid_signed)).hexdigest()
+        invalid_verdict = record.verdict.model_copy(update={"attestation_ref": invalid_ref})
+        invalid_record = RetainedVerification(
+            signed=invalid_signed, verdict=invalid_verdict
+        )
+        body = canonical(invalid_record)
+        digest = hashlib.sha256(body).hexdigest()
+        updated_run = store.get(accepted.run_id, owner).model_copy(
+            update={"verification_ref": "sha256:" + digest}
+        )
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            conn.execute(
+                "UPDATE verification_results SET payload=%s,digest=%s WHERE run_id=%s",
+                (body, digest, accepted.run_id),
+            )
+            conn.execute(
+                "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                (Jsonb(updated_run.model_dump(mode="json")), accepted.run_id),
+            )
+    
+        with pytest.raises(StoreError, match="^VERIFICATION_SIGNATURE_INVALID$"):
+&gt;           journal.get_verified(
+                accepted.run_id,
+                owner,
+                verifier,
+                image_digest=context.image_digest,
+                configuration_ref=context.configuration_ref,
+                phase_bindings=context.phase_bindings,
+            )
+
+tests\integration\test_verification_journal.py:315: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\persistence\verification.py:266: in get_verified
+    record = self.get(run_id, owner)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+services\persistence\verification.py:248: in get
+    return _decode(row, RunState.model_validate(row["checkpoint"]))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+row = {'checkpoint': {'baseline_result_ref': 'sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'can...c4928b7044ba40eb14b8c21d20f9f8d4fee82f787c87017249106f16fb7d7bef4cd41f729a470de9e83ea04"}', 'envelope_version': 4, ...}
+run = RunState(schema_version='1.0', run_id=UUID('e6e93d69-255d-4cd6-8403-26a76ebaf36f'), incident_id=UUID('2b84484f-d423-44..., research_searches=2, patch_attempts=3, execution_seconds=900, estimated_spend_microusd=2000000), failure_reason=None)
+
+    def _decode(row: dict[str, object], run: RunState) -&gt; RetainedVerification:
+        payload = row["payload"]
+        if not isinstance(payload, (bytes, bytearray, memoryview)):
+            raise StoreError("VERIFICATION_INTEGRITY")
+        body = bytes(payload)
+        if not 1 &lt;= len(body) &lt;= 32768 or hashlib.sha256(body).hexdigest() != row["digest"]:
+            raise StoreError("VERIFICATION_INTEGRITY")
+        try:
+            record = RetainedVerification.model_validate_json(body)
+        except ValidationError:
+            raise StoreError("VERIFICATION_INTEGRITY") from None
+        context = record.verdict.context
+        persisted_envelope = row.get("envelope_bytes")
+        persisted_version = row.get("envelope_version")
+        if (
+            isinstance(record.signed, AzureES256GateEnvelopeV5)
+            and persisted_envelope is None
+        ):
+            raise StoreError("VERIFICATION_ENVELOPE_INTEGRITY")
+        if persisted_envelope is not None:
+            expected_version = 4 if isinstance(record.signed, SignedGates) else 5
+            if (
+                not isinstance(persisted_envelope, (bytes, bytearray, memoryview))
+                or bytes(persisted_envelope) != canonical(record.signed)
+                or persisted_version != expected_version
+            ):
+&gt;               raise StoreError("VERIFICATION_ENVELOPE_INTEGRITY")
+E               services.persistence.store.StoreError: VERIFICATION_ENVELOPE_INTEGRITY
+
+services\persistence\verification.py:59: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x000001B060D9FB00&gt;
+
+    def test_persisted_recomputed_digest_cannot_hide_invalid_gate_signature(store):
+        import hashlib
+    
+        from services.persistence.verification import (
+            RetainedVerification,
+            VerificationJournal,
+        )
+    
+        lease, owner, run, signed, verifier, context = prepared(store)
+        accepted = accept(
+            VerificationJournal(store),
+            (lease, owner, run, signed, verifier, context),
+        )
+        journal = VerificationJournal(Store(store.dsn))
+        record = journal.get(accepted.run_id, owner)
+        invalid_signed = record.signed.model_copy(update={"signature": "0" * 128})
+        invalid_ref = "sha256:" + hashlib.sha256(canonical(invalid_signed)).hexdigest()
+        invalid_verdict = record.verdict.model_copy(update={"attestation_ref": invalid_ref})
+        invalid_record = RetainedVerification(
+            signed=invalid_signed, verdict=invalid_verdict
+        )
+        body = canonical(invalid_record)
+        digest = hashlib.sha256(body).hexdigest()
+        updated_run = store.get(accepted.run_id, owner).model_copy(
+            update={"verification_ref": "sha256:" + digest}
+        )
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            conn.execute(
+                "UPDATE verification_results SET payload=%s,digest=%s WHERE run_id=%s",
+                (body, digest, accepted.run_id),
+            )
+            conn.execute(
+                "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                (Jsonb(updated_run.model_dump(mode="json")), accepted.run_id),
+            )
+    
+&gt;       with pytest.raises(StoreError, match="^VERIFICATION_SIGNATURE_INVALID$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - VERIFICATION_ENVELOPE_INTEGRITY
+E       + VERIFICATION_SIGNATURE_INVALID
+
+tests\integration\test_verification_journal.py:314: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[owner-NOT_FOUND]" time="0.826" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[lease-LEASE_LOST]" time="0.825" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[version-STALE_VERSION]" time="1.070" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[cancel-EVIDENCE_STAGE_DENIED]" time="1.331" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[stage-EVIDENCE_STAGE_DENIED]" time="1.013" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[consent-EVIDENCE_SCOPE_DENIED]" time="0.607" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[patch-GATE_CONTEXT_DENIED]" time="0.749" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[image-GATE_CONTEXT_DENIED]" time="1.009" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[signature-GATE_SIGNATURE_OR_SCHEMA_INVALID]" time="0.629" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[unknown_key-GATE_KEY_UNKNOWN]" time="0.902" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[expiry-NOT_FOUND]" time="0.712" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[tamper-EVIDENCE_INTEGRITY]" time="1.103" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[expired_signature-GATE_FRESHNESS_DENIED]" time="0.813" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[test_transport-GATE_TEST_EVIDENCE_DENIED]" time="1.229" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_commit_failure_rolls_back[audit]" time="0.638" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_commit_failure_rolls_back[lease_expiry]" time="0.528" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[None]" time="0.859" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[auth]" time="0.799" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[owner]" time="0.591" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[expiry]" time="0.493" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[tamper]" time="0.473" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[missing]" time="0.608" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[disabled]" time="0.397" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[conflict]" time="0.592" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[expired_record]" time="0.592" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[tampered_record]" time="0.799" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[read_owner]" time="0.695" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[permission]" time="0.618" /></testsuite></testsuites>

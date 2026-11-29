@@ -1,0 +1,49 @@
+{
+  "observed_at": "2026-10-27",
+  "source_revision": "977197bdef3f896a5f53295e8fc6b9a09db97cf5",
+  "environment": "temporary local PostgreSQL 18 cluster on loopback; randomly generated temporary owner/runtime roles; removed after each run",
+  "migration": {
+    "command": "python -m alembic upgrade head (uv run --no-env-file Python environment)",
+    "exit_code": 0,
+    "revision": "0032"
+  },
+  "integration": {
+    "command": "pytest -q tests/integration/test_session_access.py tests/integration/test_baseline_producer_schema.py --junitxml=docs/evidence/checkout-poc-postgres-rerun.xml",
+    "exit_code": 0,
+    "passed": 12,
+    "failed": 0,
+    "warnings": 1,
+    "warning": "Upstream Starlette/AnyIO BlockingPortal deprecation"
+  },
+  "independent_local_integration_followup": {
+    "command": "pytest -q tests/integration/test_session_access.py tests/integration/test_baseline_producer_schema.py tests/integration/test_confined_baseline_worker.py tests/integration/test_baseline_preparation.py tests/integration/test_baseline_delivery.py tests/integration/test_patched_materialization.py tests/integration/test_verification_journal.py tests/integration/test_evidence_store.py tests/integration/test_evidence_evaluation.py --junitxml=docs/evidence/checkout-poc-independent-integration.xml",
+    "exit_code": 0,
+    "passed": 111,
+    "failed": 0,
+    "duration_seconds": 104.96,
+    "warning": "Upstream Starlette/AnyIO BlockingPortal deprecation",
+    "temporary_database_removed": true
+  },
+  "workbench": {
+    "command": "python -m scripts.test_web_acceptance (uv run --no-env-file Python environment)",
+    "exit_code": 0,
+    "playwright_passed": 12,
+    "playwright_failed": 0,
+    "checks": [
+      "real loopback API incident create, persisted event inspection, cancel and reload",
+      "synthetic UI contract, origin/path guards, event cursor and seven missing gates"
+    ],
+    "junit": "docs/evidence/checkout-poc-workbench-disposable.xml",
+    "screenshots": [
+      "docs/evidence/checkout-poc-workbench-disposable-desktop.png",
+      "docs/evidence/checkout-poc-workbench-disposable-mobile.png"
+    ]
+  },
+  "trust_limits": [
+    "Temporary synthetic repository grant and owner; not GitHub-authenticated source consent",
+    "No repository code executed and no worker or cloud provider called",
+    "No trusted baseline, candidate, clean replay, receipt, or seven-gate verdict",
+    "No change to the configured application database"
+  ],
+  "cleanup": "Both temporary PostgreSQL clusters were stopped and removed. API, workbench and temporary database ports had no listeners after the web acceptance run."
+}

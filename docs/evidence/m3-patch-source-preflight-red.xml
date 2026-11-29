@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="0.710" timestamp="2026-10-27T06:01:04.326118+05:30" hostname="dhanu"><testcase classname="tests.unit.test_patch_gateway" name="test_unrepresentable_source_is_rejected_before_paid_request[x=1]" time="0.005"><failure message="AssertionError: must not call provider">source = 'x=1'
+
+    @pytest.mark.parametrize("source", ["x=1", "x=1\r\n"])
+    def test_unrepresentable_source_is_rejected_before_paid_request(source: str) -&gt; None:
+        run, grant, owner = context()
+        config = NebiusConfig.from_env({"NEBIUS_API_KEY": "test-secret"})
+        reservations = []
+    
+        def forbidden(_: httpx.Request) -&gt; httpx.Response:
+            raise AssertionError("must not call provider")
+    
+        with pytest.raises(ProbeError, match="PATCH_CONTEXT_DENIED"):
+&gt;           request_patch(
+                config,
+                {"src/a.py": source},
+                "failure",
+                run,
+                grant,
+                owner,
+                transport=httpx.MockTransport(forbidden),
+                before_submit=reservations.append,
+            )
+
+tests\unit\test_patch_gateway.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+packages\providers\patch.py:127: in request_patch
+    with client.stream(
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:868: in stream
+    response = self.send(
+.venv\Lib\site-packages\httpx\_client.py:914: in send
+    response = self._send_handling_auth(
+.venv\Lib\site-packages\httpx\_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv\Lib\site-packages\httpx\_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_transports\mock.py:24: in handle_request
+    response = self.handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+_ = &lt;Request('POST', 'https://api.tokenfactory.us-central1.nebius.com/v1/chat/completions')&gt;
+
+    def forbidden(_: httpx.Request) -&gt; httpx.Response:
+&gt;       raise AssertionError("must not call provider")
+E       AssertionError: must not call provider
+
+tests\unit\test_patch_gateway.py:120: AssertionError</failure></testcase><testcase classname="tests.unit.test_patch_gateway" name="test_unrepresentable_source_is_rejected_before_paid_request[x=1\r\n]" time="0.003"><failure message="AssertionError: must not call provider">source = 'x=1\r\n'
+
+    @pytest.mark.parametrize("source", ["x=1", "x=1\r\n"])
+    def test_unrepresentable_source_is_rejected_before_paid_request(source: str) -&gt; None:
+        run, grant, owner = context()
+        config = NebiusConfig.from_env({"NEBIUS_API_KEY": "test-secret"})
+        reservations = []
+    
+        def forbidden(_: httpx.Request) -&gt; httpx.Response:
+            raise AssertionError("must not call provider")
+    
+        with pytest.raises(ProbeError, match="PATCH_CONTEXT_DENIED"):
+&gt;           request_patch(
+                config,
+                {"src/a.py": source},
+                "failure",
+                run,
+                grant,
+                owner,
+                transport=httpx.MockTransport(forbidden),
+                before_submit=reservations.append,
+            )
+
+tests\unit\test_patch_gateway.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+packages\providers\patch.py:127: in request_patch
+    with client.stream(
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:868: in stream
+    response = self.send(
+.venv\Lib\site-packages\httpx\_client.py:914: in send
+    response = self._send_handling_auth(
+.venv\Lib\site-packages\httpx\_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv\Lib\site-packages\httpx\_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_transports\mock.py:24: in handle_request
+    response = self.handler(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+_ = &lt;Request('POST', 'https://api.tokenfactory.us-central1.nebius.com/v1/chat/completions')&gt;
+
+    def forbidden(_: httpx.Request) -&gt; httpx.Response:
+&gt;       raise AssertionError("must not call provider")
+E       AssertionError: must not call provider
+
+tests\unit\test_patch_gateway.py:120: AssertionError</failure></testcase></testsuite></testsuites>

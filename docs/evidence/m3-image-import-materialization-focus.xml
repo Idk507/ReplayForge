@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="10" time="20.067" timestamp="2026-10-26T21:22:47.699436+05:30" hostname="dhanu"><testcase classname="tests.integration.test_image_import_journal" name="test_uncertain_submission_is_sticky_across_restart" time="2.101" /><testcase classname="tests.integration.test_image_import_journal" name="test_provider_rejection_is_durable_and_does_not_retry" time="0.634" /><testcase classname="tests.integration.test_image_import_journal" name="test_operation_and_terminal_result_recover_exact_binding" time="0.817" /><testcase classname="tests.integration.test_image_import_journal" name="test_wrong_operation_and_wrong_result_binding_are_rejected" time="0.195" /><testcase classname="tests.integration.test_image_import_journal" name="test_event_corruption_is_detected_on_recovery" time="0.558" /><testcase classname="tests.integration.test_image_import_journal" name="test_runtime_role_cannot_rewrite_import_identity_or_event_history" time="0.482"><failure message="psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block">store = &lt;services.persistence.store.Store object at 0x000002D2F6197EC0&gt;
+
+    def test_runtime_role_cannot_rewrite_import_identity_or_event_history(
+        store: Store,
+    ) -&gt; None:
+        journal = ImageImportJournal(store, PROJECT, plan())
+        assert journal.claim(journal.request_digest) is True
+        attempt_id = journal.history().attempt_id
+        with psycopg.connect(store.dsn) as runtime:
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                runtime.execute(
+                    "UPDATE image_import_attempts SET source_digest=%s WHERE id=%s",
+                    ("0" * 64, attempt_id),
+                )
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+&gt;               runtime.execute(
+                    "DELETE FROM image_import_events WHERE attempt_id=%s",
+                    (attempt_id,),
+                )
+
+tests\integration\test_image_import_journal.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x2d2f6515fd0&gt;
+query = 'DELETE FROM image_import_events WHERE attempt_id=%s'
+params = (UUID('6310631b-c1c0-44ca-a55d-d004a957d4ad'),)
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+
+.venv\Lib\site-packages\psycopg\connection.py:269: InFailedSqlTransaction</failure></testcase><testcase classname="tests.integration.test_image_import_journal" name="test_importer_callbacks_recover_operation_and_result[asyncio]" time="0.808" /><testcase classname="tests.integration.test_patched_materialization" name="test_candidate_and_clean_intents_are_distinct_sticky_and_fresh" time="4.016" /><testcase classname="tests.integration.test_patched_materialization" name="test_patched_materialization_rejects_stale_patch_before_intent" time="1.431" /><testcase classname="tests.integration.test_patched_materialization" name="test_remote_candidate_materialization_is_one_shot_and_recoverable" time="3.242" /></testsuite></testsuites>

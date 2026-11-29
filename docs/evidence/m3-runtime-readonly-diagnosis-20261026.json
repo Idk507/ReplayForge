@@ -1,0 +1,34 @@
+{
+  "observed_at": "2026-10-26T16:13:21.540201+00:00",
+  "actions": [
+    {
+      "service": "docker-auth",
+      "status": 200
+    },
+    {
+      "service": "docker-manifest",
+      "reference": "sha256:2986c55feb36e6cae00fa1fefb454283e4b33f35e75ff8bdd123b134130be301",
+      "status": 200,
+      "response_sha256": "2986c55feb36e6cae00fa1fefb454283e4b33f35e75ff8bdd123b134130be301",
+      "declared_digest": "sha256:2986c55feb36e6cae00fa1fefb454283e4b33f35e75ff8bdd123b134130be301",
+      "bytes": 1752
+    },
+    {
+      "service": "docker-manifest",
+      "reference": "3.12.12-slim-bookworm",
+      "status": 200,
+      "response_sha256": "593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c",
+      "declared_digest": "sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c",
+      "bytes": 9131
+    },
+    {
+      "service": "nebius-known-operation",
+      "status": 200,
+      "operation_id": "01a173a3-0a88-765e-91e1-7a4a476328da",
+      "kind": "image_import",
+      "operation_status": "FAILED",
+      "registry_pull_http404": true,
+      "result_image": null
+    }
+  ]
+}

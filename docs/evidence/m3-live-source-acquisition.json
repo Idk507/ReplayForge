@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "status": "SOURCE_FETCHED_AND_MANIFESTED",
+  "observed_at": "2026-10-26T13:59:38.464130+00:00",
+  "repository": "Idk507/maf_ds_agent",
+  "repository_id": "9413b511-7d7a-4dff-95e4-e76edde58aa9",
+  "source_commit": "08d828835fcb0cada16aca45c721ad0075e0c70e",
+  "run_id": "3bbf4636-2b8e-42ab-a645-2a3ef0cfd5a0",
+  "trace_id": "517486f5-f2a3-4387-8d36-6a31f445dc2d",
+  "source_manifest_ref": "sha256:b860474e8c9530ddd0aac327af330b3fd5f26a2e55c92f8ab3d720c430c99c3b",
+  "manifest_payload_sha256_verified": true,
+  "manifest_commit_matches_run": true,
+  "manifest_repository_matches_run": true,
+  "evidence_origin": "REMOTE_SERVICE",
+  "commit_identity": "GITHUB_HTTPS_METADATA",
+  "raw_commit_signature_verified": false,
+  "fetched_files": [
+    {
+      "path": "pyproject.toml",
+      "size_bytes": 2117,
+      "sha256": "7eb21ee71b02da6069b5b00d84c95984d5a769f9e287efdd478cdcf3a6f52d06",
+      "git_blob_id": "73b84e7e8a1603fbd289cd4de7ea82c0c8130e3c",
+      "sanitized_context_sha256": "752fa9b37abe24d7cfdd31e6352a00951ee2483ffca35158906309c7386784f3",
+      "sanitized_context_bytes": 2033
+    }
+  ],
+  "worker": {
+    "command": "uv run --no-env-file python -m scripts.launch_authenticated_worker --run --env-file .env.worker --max-ticks 1",
+    "exit_code": 0,
+    "stdout": "{\"status\":\"PROCESSED\",\"run_id\":\"3bbf4636-2b8e-42ab-a645-2a3ef0cfd5a0\",\"stage\":\"TRIAGING\"}",
+    "database_checkpoint": "TRIAGING",
+    "database_version": 4
+  },
+  "ui": {
+    "repository_connection": "CONNECTED",
+    "source_commit_pinned": "08d828835fcb0cada16aca45c721ad0075e0c70e",
+    "visible_after_refresh": true,
+    "seven_repair_gates": "MISSING_NO_REPAIR_EVIDENCE"
+  },
+  "workload": {
+    "files_requested": ["pyproject.toml"],
+    "inference_calls": 0,
+    "sandbox_commands": 0,
+    "repository_code_executed": false,
+    "github_writes": 0
+  },
+  "limitations": [
+    "This proves an authenticated read of one consented path at the pinned commit through the M3 collection worker and private source broker.",
+    "GitHub HTTPS metadata is not a signed Git commit attestation; raw_commit_signature_verified remains false.",
+    "This is a source-acquisition check, not a reported incident, baseline failure, patch, replay, trusted runner receipt, or repair verdict.",
+    "The repository remains at TRIAGING; all seven mandatory repair gates are missing."
+  ]
+}

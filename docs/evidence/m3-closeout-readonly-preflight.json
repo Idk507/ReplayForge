@@ -1,0 +1,64 @@
+{
+  "observed_date": "2026-10-27",
+  "repository_access": {
+    "github_authenticated_login": "Idk507",
+    "read_only_permission_result": "admin",
+    "repository": "Idk507/replayforge_checkout_poc",
+    "repository_connection_id": "6245e919-f084-4a83-8360-81a61305880d",
+    "connection_login": "Idk507",
+    "login_matches_authenticated_user": true,
+    "source_commit": "0ab2adbfec28bb2f3d13c3ddff38b412fcbc39f1",
+    "connection_origin": "REMOTE_SERVICE",
+    "revoked_at": null,
+    "execution_consent": true,
+    "private_repository": false,
+    "private_access_approved": false,
+    "checkout_root_approved": true,
+    "checks": [
+      "read-only query of auth_repository_connections and repository_grants using the configured identity DB role",
+      "GitHub authenticated-user login lookup",
+      "GitHub read-only collaborator permission lookup"
+    ],
+    "writes": 0
+  },
+  "retained_source": {
+    "run_id": "711722c0-26b3-4684-b276-4a35325cc777",
+    "manifest_sha256": "b5161c5d7e2de503ec5d12f6274bba9339e9504205e963cd45797e73ce2bcd59",
+    "paths_include": [
+      "checkout/payments.py",
+      "tests/test_payments.py"
+    ],
+    "test_git_blob_id": "efbfb597e9816b031a549dac4a2f90294094837a",
+    "test_sha256": "44fb9260355015fdebc1ba57936e776459adfa85416e69daad871316761beeed",
+    "test_size_bytes": 1633,
+    "run_stage": "TRIAGING",
+    "source_is_historical_and_bound_to_exact_commit": true,
+    "repository_code_executed": false
+  },
+  "database": {
+    "database": "rf_auth_local_d448de3d7a19",
+    "read_only_connection_role": "rf_migrate_d448de3d7a19",
+    "observed_alembic_revision": "0031",
+    "local_code_head": "0033",
+    "migration_or_grant_changes": 0
+  },
+  "loopback_process_observations": {
+    "workbench_url": "http://127.0.0.1:3000/",
+    "workbench_http_status": 200,
+    "api_url": "http://127.0.0.1:8000/health/live",
+    "api_health_status": "live",
+    "processes_were_started_by_this_closeout": false,
+    "no_run_intake_or_database_mutation_performed": true
+  },
+  "remote_actions": {
+    "github_writes": 0,
+    "nebius_requests": 0,
+    "checkout_execution": 0,
+    "publication": 0
+  },
+  "limitations": [
+    "The GitHub permission check confirms current read-only connector access for this login; it does not replace an authenticated in-app membership check at execution time.",
+    "The retained source manifest is actual authenticated acquisition evidence but is not a baseline execution.",
+    "The loopback health check proves process response only; it does not prove database readiness or a live persisted repair run."
+  ]
+}

@@ -1,0 +1,36 @@
+<testsuites id="" name="" tests="15" failures="0" skipped="0" errors="0" time="29.669385">
+<testsuite name="evaluation.spec.ts" timestamp="2026-10-28T16:00:42.472Z" hostname="" tests="2" failures="0" skipped="0" time="2.129" errors="0">
+<testcase name="evaluation page shows exact available and unavailable denominators as untrusted" classname="evaluation.spec.ts" time="1.254">
+</testcase>
+<testcase name="evaluation panel preserves trace, error category, origin and available measurements" classname="evaluation.spec.ts" time="0.875">
+</testcase>
+</testsuite>
+<testsuite name="workbench.spec.ts" timestamp="2026-10-28T16:00:42.472Z" hostname="" tests="13" failures="0" skipped="0" time="22.829" errors="0">
+<testcase name="bridge rejects foreign origin, host, path and malformed query before network" classname="workbench.spec.ts" time="0.019">
+</testcase>
+<testcase name="local bridge allows only a digest-bound source-manifest read" classname="workbench.spec.ts" time="0.02">
+</testcase>
+<testcase name="SSE cursor ignores replayed IDs and rejects ID/body mismatch" classname="workbench.spec.ts" time="0.019">
+</testcase>
+<testcase name="synthetic contract: reconnect preserves cursor, missing gates stay missing, mobile has no overflow" classname="workbench.spec.ts" time="12.843">
+</testcase>
+<testcase name="execution lifecycle labels known operations as unverified evidence" classname="workbench.spec.ts" time="0.796">
+</testcase>
+<testcase name="synthetic contract: provider failure has a readable retry state" classname="workbench.spec.ts" time="0.53">
+</testcase>
+<testcase name="real local API: create, inspect persisted events, cancel and reload" classname="workbench.spec.ts" time="3.19">
+</testcase>
+<testcase name="synthetic contract: rejected gate, inert diff and hash-checked artifact preview" classname="workbench.spec.ts" time="0.831">
+</testcase>
+<testcase name="retained live research archive: timeline shows source, title and timestamp without a provider request" classname="workbench.spec.ts" time="0.869">
+</testcase>
+<testcase name="queued incident explains worker handoff without claiming execution" classname="workbench.spec.ts" time="0.856">
+</testcase>
+<testcase name="source acquisition is inspectable without exposing source bytes or changing missing gates" classname="workbench.spec.ts" time="1.032">
+</testcase>
+<testcase name="synthetic TRIAGING checkpoint explains missing execution evidence" classname="workbench.spec.ts" time="0.925">
+</testcase>
+<testcase name="synthetic REPRODUCING checkpoint explains missing execution evidence" classname="workbench.spec.ts" time="0.899">
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,0 +1,6 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="6.809893">
+<testsuite name="workbench.spec.ts" timestamp="2026-10-28T03:05:35.368Z" hostname="" tests="1" failures="0" skipped="0" time="1.752" errors="0">
+<testcase name="execution lifecycle labels known operations as unverified evidence" classname="workbench.spec.ts" time="1.752">
+</testcase>
+</testsuite>
+</testsuites>

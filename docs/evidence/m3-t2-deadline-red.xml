@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="1.249" timestamp="2026-10-27T11:34:09.936082+05:30" hostname="dhanu"><testcase classname="tests.unit.test_confined_baseline_driver" name="test_elapsed_budget_prevents_another_poll" time="0.003"><failure message="AssertionError: assert ('PENDING' == 'PENDING'&#10;  &#10;    PENDING and 2 == 1)&#10; +  where 2 = BaselineDriverResult(status='PENDING', polls=2, result=ConfinedBaselineResult(status='PENDING', run_id=UUID('46a56417-...D('1202edcf-8550-4f8f-b62d-87650b0c2294'), stage=&lt;Stage.REPRODUCING: 'REPRODUCING'&gt;, can_authorize_verification=False)).polls">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000230F48E5700&gt;
+
+    def test_elapsed_budget_prevents_another_poll(monkeypatch: pytest.MonkeyPatch) -&gt; None:
+        store = FakeStore()
+        provider = SimpleNamespace(run_id=uuid4(), origin="TEST_TRANSPORT")
+        operation, calls = uuid4(), []
+        now = [0.0]
+    
+        class ExpiringWait:
+            def is_set(self) -&gt; bool:
+                return False
+    
+            def wait(self, timeout: float) -&gt; bool:
+                now[0] += timeout
+                return False
+    
+        def advance(*args: object, **kwargs: object) -&gt; ConfinedBaselineResult:
+            calls.append(1)
+            return ConfinedBaselineResult(
+                status="PENDING", run_id=provider.run_id, execution_id=uuid4(),
+                operation_id=operation, stage=Stage.REPRODUCING,
+            )
+    
+        monkeypatch.setattr(driver, "advance_confined_baseline", advance)
+        monkeypatch.setattr(driver.time, "monotonic", lambda: now[0])
+        result = driver.run_confined_baseline(
+            store, uuid4(), provider, ExpiringWait(), max_seconds=1, poll_seconds=2,
+        )
+&gt;       assert result.status == "PENDING" and result.polls == 1
+E       AssertionError: assert ('PENDING' == 'PENDING'
+E         
+E           PENDING and 2 == 1)
+E        +  where 2 = BaselineDriverResult(status='PENDING', polls=2, result=ConfinedBaselineResult(status='PENDING', run_id=UUID('46a56417-...D('1202edcf-8550-4f8f-b62d-87650b0c2294'), stage=&lt;Stage.REPRODUCING: 'REPRODUCING'&gt;, can_authorize_verification=False)).polls
+
+tests\unit\test_confined_baseline_driver.py:196: AssertionError</failure></testcase></testsuite></testsuites>

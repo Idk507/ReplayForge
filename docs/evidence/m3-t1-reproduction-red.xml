@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="6" time="11.183" timestamp="2026-10-27T11:22:02.122709+05:30" hostname="dhanu"><testcase classname="tests.integration.test_confined_baseline_worker" name="test_confined_baseline_rejects_unbound_reproduction_before_any_io[missing]" time="2.013"><failure message="Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;">store = &lt;services.persistence.store.Store object at 0x000001F63C713110&gt;
+fault = 'missing'
+
+    @pytest.mark.parametrize("fault", ["missing", "tamper", "path", "name", "marker", "signature"])
+    def test_confined_baseline_rejects_unbound_reproduction_before_any_io(store, fault):
+        from services.orchestrator.confined_baseline import advance_confined_baseline
+    
+        lease, owner, run, _, calls, provider = setup(store, reproduction_fault=fault)
+&gt;       with pytest.raises(StoreError, match="BASELINE_REPRODUCTION"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;
+
+tests\integration\test_confined_baseline_worker.py:178: Failed</failure></testcase><testcase classname="tests.integration.test_confined_baseline_worker" name="test_confined_baseline_rejects_unbound_reproduction_before_any_io[tamper]" time="1.504"><failure message="Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;">store = &lt;services.persistence.store.Store object at 0x000001F63C713110&gt;
+fault = 'tamper'
+
+    @pytest.mark.parametrize("fault", ["missing", "tamper", "path", "name", "marker", "signature"])
+    def test_confined_baseline_rejects_unbound_reproduction_before_any_io(store, fault):
+        from services.orchestrator.confined_baseline import advance_confined_baseline
+    
+        lease, owner, run, _, calls, provider = setup(store, reproduction_fault=fault)
+&gt;       with pytest.raises(StoreError, match="BASELINE_REPRODUCTION"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;
+
+tests\integration\test_confined_baseline_worker.py:178: Failed</failure></testcase><testcase classname="tests.integration.test_confined_baseline_worker" name="test_confined_baseline_rejects_unbound_reproduction_before_any_io[path]" time="1.365"><failure message="Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;">store = &lt;services.persistence.store.Store object at 0x000001F63C713110&gt;
+fault = 'path'
+
+    @pytest.mark.parametrize("fault", ["missing", "tamper", "path", "name", "marker", "signature"])
+    def test_confined_baseline_rejects_unbound_reproduction_before_any_io(store, fault):
+        from services.orchestrator.confined_baseline import advance_confined_baseline
+    
+        lease, owner, run, _, calls, provider = setup(store, reproduction_fault=fault)
+&gt;       with pytest.raises(StoreError, match="BASELINE_REPRODUCTION"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;
+
+tests\integration\test_confined_baseline_worker.py:178: Failed</failure></testcase><testcase classname="tests.integration.test_confined_baseline_worker" name="test_confined_baseline_rejects_unbound_reproduction_before_any_io[name]" time="1.513"><failure message="Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;">store = &lt;services.persistence.store.Store object at 0x000001F63C713110&gt;
+fault = 'name'
+
+    @pytest.mark.parametrize("fault", ["missing", "tamper", "path", "name", "marker", "signature"])
+    def test_confined_baseline_rejects_unbound_reproduction_before_any_io(store, fault):
+        from services.orchestrator.confined_baseline import advance_confined_baseline
+    
+        lease, owner, run, _, calls, provider = setup(store, reproduction_fault=fault)
+&gt;       with pytest.raises(StoreError, match="BASELINE_REPRODUCTION"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;
+
+tests\integration\test_confined_baseline_worker.py:178: Failed</failure></testcase><testcase classname="tests.integration.test_confined_baseline_worker" name="test_confined_baseline_rejects_unbound_reproduction_before_any_io[marker]" time="1.488"><failure message="Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;">store = &lt;services.persistence.store.Store object at 0x000001F63C713110&gt;
+fault = 'marker'
+
+    @pytest.mark.parametrize("fault", ["missing", "tamper", "path", "name", "marker", "signature"])
+    def test_confined_baseline_rejects_unbound_reproduction_before_any_io(store, fault):
+        from services.orchestrator.confined_baseline import advance_confined_baseline
+    
+        lease, owner, run, _, calls, provider = setup(store, reproduction_fault=fault)
+&gt;       with pytest.raises(StoreError, match="BASELINE_REPRODUCTION"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;
+
+tests\integration\test_confined_baseline_worker.py:178: Failed</failure></testcase><testcase classname="tests.integration.test_confined_baseline_worker" name="test_confined_baseline_rejects_unbound_reproduction_before_any_io[signature]" time="1.644"><failure message="Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;">store = &lt;services.persistence.store.Store object at 0x000001F63C713110&gt;
+fault = 'signature'
+
+    @pytest.mark.parametrize("fault", ["missing", "tamper", "path", "name", "marker", "signature"])
+    def test_confined_baseline_rejects_unbound_reproduction_before_any_io(store, fault):
+        from services.orchestrator.confined_baseline import advance_confined_baseline
+    
+        lease, owner, run, _, calls, provider = setup(store, reproduction_fault=fault)
+&gt;       with pytest.raises(StoreError, match="BASELINE_REPRODUCTION"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class 'services.persistence.store.StoreError'&gt;
+
+tests\integration\test_confined_baseline_worker.py:178: Failed</failure></testcase></testsuite></testsuites>

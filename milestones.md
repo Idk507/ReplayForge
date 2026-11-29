@@ -21,7 +21,60 @@ Checkout fixture baseline must show duplicate transaction condition with a test 
 ## M3 acceptance
 A second clean runner checks the exact patch and test artifacts and passes mandatory gates. Tampering with one SHA or omitting one test must prevent VERIFIED. UI shows actual status and allows the user to inspect logs. Tavily call carries source URL, title and timestamp; poisoning external snippet with malicious instructions does not trigger a forbidden tool.
 
+### Live evidence status — 2026-10-26
+
+One consented repository source acquisition now has live evidence: the collection
+worker fetched `pyproject.toml` for the pinned `Idk507/maf_ds_agent` commit,
+persisted a checksum-verified GitHub HTTPS source manifest, and the workbench
+Evidence tab displays its metadata. The run stopped at TRIAGING by design; it
+was not an incident reproduction. No baseline/candidate/clean Nebius execution,
+qualified runner/collector, signed receipt pair, or actual seven-gate result has
+been produced. M3 remains incomplete and its acceptance criteria above are
+unchanged. See `docs/evidence/m3-live-source-acquisition.json`.
+
+One follow-up image-import attempt used the recorded multi-platform OCI index
+digest. The SDK returned `ApiStatusCodeError` without an operation UUID and the
+exact HTTP status was not retained; a later read-only image inventory showed no
+new images. This attempt was not repeated. No qualified runtime, receipts,
+execution, or seven actual gates are available. See `docs/confined-runner.md`;
+M3 acceptance is unchanged.
+
+2026-10-26 local correction: CLEAN_REPLAY had selected the unpatched source
+archive. The regression was reproduced, then fixed so candidate and clean each
+independently rebuild source plus unchanged test and apply the same retained
+patch. Unit (10 passed), focused PostgreSQL integration (24 passed), Ruff,
+format and targeted mypy passed; evidence is recorded in
+`docs/authorized-materialization.md` and `docs/evidence/m3-clean-replay-dispatch-focused.xml`.
+The image-import diagnostics/one-shot transport and default-off operator CLI
+have 22 passing selected unit tests; the selected candidate-workspace plus
+image-import unit selection passed 32 tests. The durable journal/controller has
+nine passing disposable-PostgreSQL tests composed with fake HTTP. Combined with
+patched-materialization integration, 12 tests passed with one upstream
+deprecation warning. Ruff, format and targeted mypy pass. The operator CLI uses
+the journal but is not connected to qualified runtime admission/deployment and
+was not used for a live provider request. These are local increments only; no real
+replay, trusted receipt, or seven-gate result exists, and the M3 exit criteria
+above are unchanged. Evidence:
+`docs/evidence/m3-import-controller-final.xml` and
+`docs/evidence/m3-import-controller-unit.xml`.
+
+Latest live follow-up supersedes the earlier no-live-import status: a corrected
+one-shot request for a fresh independently verified Python platform digest was
+accepted as `01a17900-0b82-7006-9584-77d718afd5fa` and failed during registry pull
+with HTTP404. No image, repository execution, receipt or gate resulted. The
+terminal import journal recovered correctly; the attempt was not repeated.
+Local preflight/failure-diagnostic/recovery fixes passed 37 unit and 12 PostgreSQL
+tests, plus Ruff/format/mypy. See `docs/m3-nebius-import-support.md`. M3 remains
+open; a failed runtime import does not meet its rejected-repair exit.
+
 ## M4 acceptance
+
+Current M3/M4 implementation stages, researched references, code/evidence map
+and public deployment gaps are documented in
+`docs/m3-m4-terra-completion-plan.md`. The initial confined baseline controller
+has four passing local mocked-provider PostgreSQL cases; this does not close
+M3 or M4 or replace either milestone's acceptance criteria.
+
 Human reviewer must approve source commit + patch digest + target branch; mutation after approval invalidates it. GitHub write uses isolated credentials and idempotency; replaying same request creates only one PR. Run 3 named fixtures if stable and a meaningful hidden variation sample; publish per-case denominators, rate and error categories. One intentionally rejected candidate should be included in demo preparation.
 
 ## M5 acceptance

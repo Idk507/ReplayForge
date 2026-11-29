@@ -1,0 +1,43 @@
+{
+  "observed_at": "2026-10-26T16:23:54.605591+00:00",
+  "scope": "LOCAL_RUNTIME_SELECT_INSERT_ONLY",
+  "tables": [
+    {
+      "table": "baseline_submissions",
+      "select": true,
+      "insert": true
+    },
+    {
+      "table": "materialization_intents",
+      "select": true,
+      "insert": true
+    },
+    {
+      "table": "materialization_operations",
+      "select": true,
+      "insert": true
+    },
+    {
+      "table": "materialization_results",
+      "select": true,
+      "insert": true
+    },
+    {
+      "table": "patched_materialization_intents",
+      "select": true,
+      "insert": true
+    },
+    {
+      "table": "patched_materialization_operations",
+      "select": true,
+      "insert": true
+    },
+    {
+      "table": "patched_materialization_results",
+      "select": true,
+      "insert": true
+    }
+  ],
+  "provider_calls": 0,
+  "operator_import_tables_granted_to_worker": false
+}

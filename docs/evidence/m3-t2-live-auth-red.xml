@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="1.149" timestamp="2026-10-27T11:35:31.820072+05:30" hostname="dhanu"><testcase classname="tests.unit.test_confined_baseline_driver" name="test_live_driver_requires_current_repository_authorization_before_claim" time="0.002"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'BASELINE_AUTHORIZATION_REQUIRED'&#10;  Actual message: 'BASELINE_BINDING_DENIED'">def test_live_driver_requires_current_repository_authorization_before_claim() -&gt; None:
+        store = FakeStore()
+        provider = SimpleNamespace(run_id=uuid4(), origin="REMOTE_SERVICE")
+        with pytest.raises(StoreError, match="BASELINE_AUTHORIZATION_REQUIRED"):
+&gt;           driver.run_confined_baseline(
+                store, uuid4(), provider, threading.Event(), allow_live=True
+            )
+
+tests\unit\test_confined_baseline_driver.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\orchestrator\confined_baseline_driver.py:118: in run_confined_baseline
+    last = advance_confined_baseline(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+store = &lt;test_confined_baseline_driver.FakeStore object at 0x000002120091A9C0&gt;
+lease = namespace(run_id=UUID('19b7371b-7aae-472b-aa12-14f7613903f1'))
+owner = UUID('c2e87d65-d9e7-485d-9770-a537395d5b47')
+provider = namespace(run_id=UUID('19b7371b-7aae-472b-aa12-14f7613903f1'), origin='REMOTE_SERVICE')
+
+    def advance_confined_baseline(
+        store: Store,
+        lease: Lease,
+        owner: UUID,
+        provider: ConfinedBaselineProvider,
+        *,
+        allow_live: bool = False,
+        queue_patch: bool = False,
+        authorize: Callable[[Lease, int], None] | None = None,
+    ) -&gt; ConfinedBaselineResult:
+        """Submit once or recover known work; perform at most one collection pass.
+    
+        The worker owns the lease and its heartbeat. A pending result does not
+        acquire another lease, renew evidence, or repeat submission. Trusted
+        deployment supplies a prepared workspace and assessed runtime.
+        """
+        if type(queue_patch) is not bool:
+            raise StoreError("BASELINE_HANDOFF_INVALID")
+        if provider.origin == "REMOTE_SERVICE" and allow_live is not True:
+            raise StoreError("BASELINE_LIVE_NOT_AUTHORIZED")
+        claimed_owner, run = store.claimed_run(lease)
+        if claimed_owner != owner or provider.run_id != lease.run_id:
+&gt;           raise StoreError("BASELINE_BINDING_DENIED")
+E           services.persistence.store.StoreError: BASELINE_BINDING_DENIED
+
+services\orchestrator\confined_baseline.py:93: StoreError
+
+During handling of the above exception, another exception occurred:
+
+    def test_live_driver_requires_current_repository_authorization_before_claim() -&gt; None:
+        store = FakeStore()
+        provider = SimpleNamespace(run_id=uuid4(), origin="REMOTE_SERVICE")
+&gt;       with pytest.raises(StoreError, match="BASELINE_AUTHORIZATION_REQUIRED"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'BASELINE_AUTHORIZATION_REQUIRED'
+E         Actual message: 'BASELINE_BINDING_DENIED'
+
+tests\unit\test_confined_baseline_driver.py:105: AssertionError</failure></testcase></testsuite></testsuites>

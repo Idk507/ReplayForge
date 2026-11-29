@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.697" timestamp="2026-10-27T06:05:18.783755+05:30" hostname="dhanu"><testcase classname="tests.unit.test_baseline_provider" name="test_measured_baseline_cannot_use_unmeasured_provider" time="0.022"><failure message="Failed: DID NOT RAISE &lt;class 'packages.contracts.sandbox.RunnerError'&gt;">def test_measured_baseline_cannot_use_unmeasured_provider():
+        _, _, action, binding, signed, verifier = inputs()
+        plan = action.plan.model_copy(
+            update={
+                "command_id": "PYTEST_FILES_MEASURED_V1",
+                "argv": (action.plan.argv[0], "-B", *action.plan.argv[1:]),
+            }
+        )
+        action = action.model_copy(update={"plan": plan})
+        binding = binding.model_copy(update={"plan_ref": plan_ref(plan)})
+&gt;       with pytest.raises(RunnerError, match="S_BASELINE_MEASURED_BACKEND_REQUIRED"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE &lt;class 'packages.contracts.sandbox.RunnerError'&gt;
+
+tests\unit\test_baseline_provider.py:168: Failed</failure></testcase></testsuite></testsuites>

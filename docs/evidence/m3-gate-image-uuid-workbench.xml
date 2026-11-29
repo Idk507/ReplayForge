@@ -1,0 +1,6 @@
+<testsuites id="" name="" tests="1" failures="0" skipped="0" errors="0" time="5.95822">
+<testsuite name="workbench.spec.ts" timestamp="2026-10-28T03:37:33.517Z" hostname="" tests="1" failures="0" skipped="0" time="1.534" errors="0">
+<testcase name="synthetic contract: rejected gate, inert diff and hash-checked artifact preview" classname="workbench.spec.ts" time="1.534">
+</testcase>
+</testsuite>
+</testsuites>

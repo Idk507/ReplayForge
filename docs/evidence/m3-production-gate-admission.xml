@@ -1,0 +1,2913 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="28" skipped="0" tests="36" time="38.112" timestamp="2026-10-28T10:48:40.100500+05:30" hostname="dhanu"><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_unowned_run_before_reading_phase_rows" time="3.254" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_requires_durable_baseline_preparation_and_assessor" time="3.092" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_test_transport_trust" time="2.621" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[VERIFIED]" time="0.908"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+outcome = 'VERIFIED'
+
+    @pytest.mark.parametrize("outcome", ["VERIFIED", "NOT_VERIFIED", "INCONCLUSIVE"])
+    def test_verification_journal_atomic_restart_and_duplicate(store, outcome):
+        from services.persistence.verification import VerificationJournal
+    
+        lease, owner, run, signed, verifier, context = prepared(store, outcome)
+    
+        def accept(_):
+            return VerificationJournal(Store(store.dsn)).accept(
+                lease,
+                owner,
+                signed,
+                verifier,
+                image_digest=context.image_digest,
+                configuration_ref=context.configuration_ref,
+                phase_bindings=context.phase_bindings,
+                expected_version=run.version,
+            )
+    
+        with ThreadPoolExecutor(max_workers=2) as pool:
+&gt;           first, second = list(pool.map(accept, range(2)))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\integration\test_verification_journal.py:95: in accept
+    return VerificationJournal(Store(store.dsn)).accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEC87A030&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[NOT_VERIFIED]" time="0.668"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+outcome = 'NOT_VERIFIED'
+
+    @pytest.mark.parametrize("outcome", ["VERIFIED", "NOT_VERIFIED", "INCONCLUSIVE"])
+    def test_verification_journal_atomic_restart_and_duplicate(store, outcome):
+        from services.persistence.verification import VerificationJournal
+    
+        lease, owner, run, signed, verifier, context = prepared(store, outcome)
+    
+        def accept(_):
+            return VerificationJournal(Store(store.dsn)).accept(
+                lease,
+                owner,
+                signed,
+                verifier,
+                image_digest=context.image_digest,
+                configuration_ref=context.configuration_ref,
+                phase_bindings=context.phase_bindings,
+                expected_version=run.version,
+            )
+    
+        with ThreadPoolExecutor(max_workers=2) as pool:
+&gt;           first, second = list(pool.map(accept, range(2)))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\integration\test_verification_journal.py:95: in accept
+    return VerificationJournal(Store(store.dsn)).accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE50FE60&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[INCONCLUSIVE]" time="0.404"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+outcome = 'INCONCLUSIVE'
+
+    @pytest.mark.parametrize("outcome", ["VERIFIED", "NOT_VERIFIED", "INCONCLUSIVE"])
+    def test_verification_journal_atomic_restart_and_duplicate(store, outcome):
+        from services.persistence.verification import VerificationJournal
+    
+        lease, owner, run, signed, verifier, context = prepared(store, outcome)
+    
+        def accept(_):
+            return VerificationJournal(Store(store.dsn)).accept(
+                lease,
+                owner,
+                signed,
+                verifier,
+                image_digest=context.image_digest,
+                configuration_ref=context.configuration_ref,
+                phase_bindings=context.phase_bindings,
+                expected_version=run.version,
+            )
+    
+        with ThreadPoolExecutor(max_workers=2) as pool:
+&gt;           first, second = list(pool.map(accept, range(2)))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\concurrent\futures\thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\integration\test_verification_journal.py:95: in accept
+    return VerificationJournal(Store(store.dsn)).accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE8787D0&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_external_signer_is_wired_to_durable_acceptance" time="0.706"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    def test_external_signer_is_wired_to_durable_acceptance(store):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    
+        from services.persistence.verification import VerificationJournal
+        from services.verifier.signing import ProductionGateSigner
+    
+        lease, owner, run, payload_signed, _, context = prepared(store)
+        key = Ed25519PrivateKey.generate()
+        verifier = GateVerifier({payload_signed.key_id: key.public_key()})
+        signer = ProductionGateSigner(payload_signed.key_id, key.sign)
+&gt;       result = VerificationJournal(Store(store.dsn)).sign_and_accept(
+            lease,
+            owner,
+            payload_signed.payload,
+            signer,
+            verifier,
+            image_digest=context.image_digest,
+            configuration_ref=context.configuration_ref,
+            phase_bindings=context.phase_bindings,
+            expected_version=run.version,
+        )
+
+tests\integration\test_verification_journal.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\persistence\verification.py:192: in sign_and_accept
+    return self.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE50E300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_persisted_recomputed_digest_cannot_hide_invalid_gate_signature" time="0.400"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    def test_persisted_recomputed_digest_cannot_hide_invalid_gate_signature(store):
+        import hashlib
+    
+        from services.persistence.verification import (
+            RetainedVerification,
+            VerificationJournal,
+        )
+    
+        lease, owner, run, signed, verifier, context = prepared(store)
+&gt;       accepted = accept(
+            VerificationJournal(store),
+            (lease, owner, run, signed, verifier, context),
+        )
+
+tests\integration\test_verification_journal.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[owner-NOT_FOUND]" time="1.180" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[lease-LEASE_LOST]" time="1.189" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[version-STALE_VERSION]" time="1.107" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[cancel-EVIDENCE_STAGE_DENIED]" time="1.318" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[stage-EVIDENCE_STAGE_DENIED]" time="1.074" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[consent-EVIDENCE_SCOPE_DENIED]" time="0.965"><failure message="AssertionError: &#10;- DB_FAILURE_42501&#10;+ EVIDENCE_SCOPE_DENIED">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'consent', code = 'EVIDENCE_SCOPE_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+        with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'consent', code = 'EVIDENCE_SCOPE_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+&gt;       with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - DB_FAILURE_42501
+E       + EVIDENCE_SCOPE_DENIED
+
+tests\integration\test_verification_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[patch-GATE_CONTEXT_DENIED]" time="1.132"><failure message="AssertionError: &#10;- DB_FAILURE_42501&#10;+ GATE_CONTEXT_DENIED">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'patch', code = 'GATE_CONTEXT_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+        with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'patch', code = 'GATE_CONTEXT_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+&gt;       with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - DB_FAILURE_42501
+E       + GATE_CONTEXT_DENIED
+
+tests\integration\test_verification_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[image-GATE_CONTEXT_DENIED]" time="0.773"><failure message="AssertionError: &#10;- DB_FAILURE_42501&#10;+ GATE_CONTEXT_DENIED">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'image', code = 'GATE_CONTEXT_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+        with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'image', code = 'GATE_CONTEXT_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+&gt;       with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - DB_FAILURE_42501
+E       + GATE_CONTEXT_DENIED
+
+tests\integration\test_verification_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[signature-GATE_SIGNATURE_OR_SCHEMA_INVALID]" time="0.645"><failure message="AssertionError: &#10;- DB_FAILURE_42501&#10;+ GATE_SIGNATURE_OR_SCHEMA_INVALID">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'signature', code = 'GATE_SIGNATURE_OR_SCHEMA_INVALID'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+        with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'signature', code = 'GATE_SIGNATURE_OR_SCHEMA_INVALID'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+&gt;       with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - DB_FAILURE_42501
+E       + GATE_SIGNATURE_OR_SCHEMA_INVALID
+
+tests\integration\test_verification_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[unknown_key-GATE_KEY_UNKNOWN]" time="0.667"><failure message="AssertionError: &#10;- DB_FAILURE_42501&#10;+ GATE_KEY_UNKNOWN">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'unknown_key', code = 'GATE_KEY_UNKNOWN'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+        with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'unknown_key', code = 'GATE_KEY_UNKNOWN'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+&gt;       with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - DB_FAILURE_42501
+E       + GATE_KEY_UNKNOWN
+
+tests\integration\test_verification_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[expiry-NOT_FOUND]" time="0.849"><failure message="AssertionError: &#10;- DB_FAILURE_42501&#10;+ NOT_FOUND">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'expiry', code = 'NOT_FOUND'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+        with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'expiry', code = 'NOT_FOUND'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+&gt;       with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - DB_FAILURE_42501
+E       + NOT_FOUND
+
+tests\integration\test_verification_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[tamper-EVIDENCE_INTEGRITY]" time="0.861"><failure message="AssertionError: &#10;- DB_FAILURE_42501&#10;+ EVIDENCE_INTEGRITY">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'tamper', code = 'EVIDENCE_INTEGRITY'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+        with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'tamper', code = 'EVIDENCE_INTEGRITY'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+&gt;       with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - DB_FAILURE_42501
+E       + EVIDENCE_INTEGRITY
+
+tests\integration\test_verification_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[expired_signature-GATE_FRESHNESS_DENIED]" time="0.966"><failure message="AssertionError: &#10;- DB_FAILURE_42501&#10;+ GATE_FRESHNESS_DENIED">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'expired_signature', code = 'GATE_FRESHNESS_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+        with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'expired_signature', code = 'GATE_FRESHNESS_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+&gt;       with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - DB_FAILURE_42501
+E       + GATE_FRESHNESS_DENIED
+
+tests\integration\test_verification_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[test_transport-GATE_TEST_EVIDENCE_DENIED]" time="0.853"><failure message="AssertionError: &#10;- DB_FAILURE_42501&#10;+ GATE_TEST_EVIDENCE_DENIED">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'test_transport', code = 'GATE_TEST_EVIDENCE_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+        with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'test_transport', code = 'GATE_TEST_EVIDENCE_DENIED'
+
+    @pytest.mark.parametrize(
+        "fault,code",
+        [
+            ("owner", "NOT_FOUND"),
+            ("lease", "LEASE_LOST"),
+            ("version", "STALE_VERSION"),
+            ("cancel", "EVIDENCE_STAGE_DENIED"),
+            ("stage", "EVIDENCE_STAGE_DENIED"),
+            ("consent", "EVIDENCE_SCOPE_DENIED"),
+            ("patch", "GATE_CONTEXT_DENIED"),
+            ("image", "GATE_CONTEXT_DENIED"),
+            ("signature", "GATE_SIGNATURE_OR_SCHEMA_INVALID"),
+            ("unknown_key", "GATE_KEY_UNKNOWN"),
+            ("expiry", "NOT_FOUND"),
+            ("tamper", "EVIDENCE_INTEGRITY"),
+            ("expired_signature", "GATE_FRESHNESS_DENIED"),
+            ("test_transport", "GATE_TEST_EVIDENCE_DENIED"),
+        ],
+    )
+    def test_verification_journal_denies_without_partial_writes(store, fault, code):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        lease, owner, run, signed, _, context = setup
+        with psycopg.connect(os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"]) as conn:
+            if fault in {"cancel", "stage", "patch"}:
+                changes = {
+                    "cancel": {"cancellation_requested": True},
+                    "stage": {"current_stage": Stage.PATCHING},
+                    "patch": {"patch_attempt_refs": ("sha256:" + "0" * 64,)},
+                }[fault]
+                conn.execute(
+                    "UPDATE runs SET checkpoint=%s WHERE id=%s",
+                    (
+                        Jsonb(run.model_copy(update=changes).model_dump(mode="json")),
+                        run.run_id,
+                    ),
+                )
+            elif fault == "consent":
+                conn.execute(
+                    "UPDATE repository_grants SET grant_json="
+                    "jsonb_set(grant_json,'{consent}','false') WHERE id=%s",
+                    (run.repository_id,),
+                )
+            elif fault == "expiry":
+                conn.execute(
+                    "UPDATE evidence_bundles SET expires_at=clock_timestamp() "
+                    "-interval '1 second' WHERE run_id=%s",
+                    (run.run_id,),
+                )
+            elif fault == "tamper":
+                conn.execute(
+                    "UPDATE evidence_bundles SET payload=%s WHERE run_id=%s",
+                    (b"bad", run.run_id),
+                )
+        if fault == "owner":
+            setup[1] = uuid4()
+        elif fault == "lease":
+            setup[0] = lease.model_copy(update={"token": uuid4()})
+        elif fault == "version":
+            setup[2] = run.model_copy(update={"version": 0})
+        elif fault == "image":
+            setup[5] = context.model_copy(update={"image_digest": "sha256:" + "0" * 64})
+        elif fault == "signature":
+            setup[3] = signed.model_copy(update={"signature": "0" * 128})
+        elif fault == "unknown_key":
+            setup[4] = GateVerifier({"other": gate_fixture()[0].public_key()})
+        elif fault in {"expired_signature", "test_transport"}:
+            # Valid signatures also authenticate forbidden origins or stale time.
+            key = gate_fixture()[0]
+            payload = signed.payload.model_copy(
+                update={"observed_at": signed.payload.observed_at - timedelta(seconds=301)}
+                if fault == "expired_signature"
+                else {"origin": "TEST_TRANSPORT"}
+            )
+            changed = signed.model_copy(update={"payload": payload})
+            setup[3] = changed.model_copy(
+                update={"signature": key.sign(canonical(changed, unsigned=True)).hex()}
+            )
+            setup[4] = GateVerifier({signed.key_id: key.public_key()})
+        before = store.get(run.run_id, owner)
+        events = store.events(run.run_id, owner)
+&gt;       with pytest.raises((StoreError, GateDenied), match=f"^{code}$"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: 
+E       - DB_FAILURE_42501
+E       + GATE_TEST_EVIDENCE_DENIED
+
+tests\integration\test_verification_journal.py:319: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_commit_failure_rolls_back[audit]" time="0.759"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'AUDIT_UNAVAILABLE|LEASE_LOST'&#10;  Actual message: 'DB_FAILURE_42501'">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000020CEE4E0830&gt;
+fault = 'audit'
+
+    @pytest.mark.parametrize("fault", ["audit", "lease_expiry"])
+    def test_verification_journal_commit_failure_rolls_back(store, monkeypatch, fault):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, _, _, _ = setup
+        if fault == "audit":
+    
+            def fail(*args):
+                raise StoreError("AUDIT_UNAVAILABLE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        else:
+            original_save = Store._save
+    
+            def save(conn, updated):
+                original_save(conn, updated)
+                # Force expiry during this transaction without a real sleep.
+                conn.execute(
+                    "UPDATE job_leases SET leased_until=clock_timestamp()-"
+                    "interval '1 second' WHERE run_id=%s",
+                    (updated.run_id,),
+                )
+    
+            monkeypatch.setattr(Store, "_save", staticmethod(save))
+        before_events = store.events(run.run_id, owner)
+        with pytest.raises(StoreError, match="AUDIT_UNAVAILABLE|LEASE_LOST"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000020CEE4E0830&gt;
+fault = 'audit'
+
+    @pytest.mark.parametrize("fault", ["audit", "lease_expiry"])
+    def test_verification_journal_commit_failure_rolls_back(store, monkeypatch, fault):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, _, _, _ = setup
+        if fault == "audit":
+    
+            def fail(*args):
+                raise StoreError("AUDIT_UNAVAILABLE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        else:
+            original_save = Store._save
+    
+            def save(conn, updated):
+                original_save(conn, updated)
+                # Force expiry during this transaction without a real sleep.
+                conn.execute(
+                    "UPDATE job_leases SET leased_until=clock_timestamp()-"
+                    "interval '1 second' WHERE run_id=%s",
+                    (updated.run_id,),
+                )
+    
+            monkeypatch.setattr(Store, "_save", staticmethod(save))
+        before_events = store.events(run.run_id, owner)
+&gt;       with pytest.raises(StoreError, match="AUDIT_UNAVAILABLE|LEASE_LOST"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'AUDIT_UNAVAILABLE|LEASE_LOST'
+E         Actual message: 'DB_FAILURE_42501'
+
+tests\integration\test_verification_journal.py:359: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_commit_failure_rolls_back[lease_expiry]" time="0.533"><failure message="AssertionError: Regex pattern did not match.&#10;  Expected regex: 'AUDIT_UNAVAILABLE|LEASE_LOST'&#10;  Actual message: 'DB_FAILURE_42501'">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000020CEE4C9D30&gt;
+fault = 'lease_expiry'
+
+    @pytest.mark.parametrize("fault", ["audit", "lease_expiry"])
+    def test_verification_journal_commit_failure_rolls_back(store, monkeypatch, fault):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, _, _, _ = setup
+        if fault == "audit":
+    
+            def fail(*args):
+                raise StoreError("AUDIT_UNAVAILABLE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        else:
+            original_save = Store._save
+    
+            def save(conn, updated):
+                original_save(conn, updated)
+                # Force expiry during this transaction without a real sleep.
+                conn.execute(
+                    "UPDATE job_leases SET leased_until=clock_timestamp()-"
+                    "interval '1 second' WHERE run_id=%s",
+                    (updated.run_id,),
+                )
+    
+            monkeypatch.setattr(Store, "_save", staticmethod(save))
+        before_events = store.events(run.run_id, owner)
+        with pytest.raises(StoreError, match="AUDIT_UNAVAILABLE|LEASE_LOST"):
+&gt;           accept(VerificationJournal(store), setup)
+
+tests\integration\test_verification_journal.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError
+
+During handling of the above exception, another exception occurred:
+
+store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000020CEE4C9D30&gt;
+fault = 'lease_expiry'
+
+    @pytest.mark.parametrize("fault", ["audit", "lease_expiry"])
+    def test_verification_journal_commit_failure_rolls_back(store, monkeypatch, fault):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, _, _, _ = setup
+        if fault == "audit":
+    
+            def fail(*args):
+                raise StoreError("AUDIT_UNAVAILABLE")
+    
+            monkeypatch.setattr(Store, "_event", staticmethod(fail))
+        else:
+            original_save = Store._save
+    
+            def save(conn, updated):
+                original_save(conn, updated)
+                # Force expiry during this transaction without a real sleep.
+                conn.execute(
+                    "UPDATE job_leases SET leased_until=clock_timestamp()-"
+                    "interval '1 second' WHERE run_id=%s",
+                    (updated.run_id,),
+                )
+    
+            monkeypatch.setattr(Store, "_save", staticmethod(save))
+        before_events = store.events(run.run_id, owner)
+&gt;       with pytest.raises(StoreError, match="AUDIT_UNAVAILABLE|LEASE_LOST"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'AUDIT_UNAVAILABLE|LEASE_LOST'
+E         Actual message: 'DB_FAILURE_42501'
+
+tests\integration\test_verification_journal.py:359: AssertionError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[None]" time="0.619"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = None
+
+    @pytest.mark.parametrize(
+        "fault", [None, "auth", "owner", "expiry", "tamper", "missing", "disabled"]
+    )
+    def test_verification_journal_private_summary_api(store, fault):
+        from fastapi.testclient import TestClient
+        from pydantic import SecretStr
+    
+        from services.api.app import LocalAuth, create_app
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, signed, _, _ = setup
+&gt;       accepted = accept(VerificationJournal(store), setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[auth]" time="0.622"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'auth'
+
+    @pytest.mark.parametrize(
+        "fault", [None, "auth", "owner", "expiry", "tamper", "missing", "disabled"]
+    )
+    def test_verification_journal_private_summary_api(store, fault):
+        from fastapi.testclient import TestClient
+        from pydantic import SecretStr
+    
+        from services.api.app import LocalAuth, create_app
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, signed, _, _ = setup
+&gt;       accepted = accept(VerificationJournal(store), setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[owner]" time="0.602"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'owner'
+
+    @pytest.mark.parametrize(
+        "fault", [None, "auth", "owner", "expiry", "tamper", "missing", "disabled"]
+    )
+    def test_verification_journal_private_summary_api(store, fault):
+        from fastapi.testclient import TestClient
+        from pydantic import SecretStr
+    
+        from services.api.app import LocalAuth, create_app
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, signed, _, _ = setup
+&gt;       accepted = accept(VerificationJournal(store), setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[expiry]" time="0.636"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'expiry'
+
+    @pytest.mark.parametrize(
+        "fault", [None, "auth", "owner", "expiry", "tamper", "missing", "disabled"]
+    )
+    def test_verification_journal_private_summary_api(store, fault):
+        from fastapi.testclient import TestClient
+        from pydantic import SecretStr
+    
+        from services.api.app import LocalAuth, create_app
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, signed, _, _ = setup
+&gt;       accepted = accept(VerificationJournal(store), setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[tamper]" time="0.839"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'tamper'
+
+    @pytest.mark.parametrize(
+        "fault", [None, "auth", "owner", "expiry", "tamper", "missing", "disabled"]
+    )
+    def test_verification_journal_private_summary_api(store, fault):
+        from fastapi.testclient import TestClient
+        from pydantic import SecretStr
+    
+        from services.api.app import LocalAuth, create_app
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, signed, _, _ = setup
+&gt;       accepted = accept(VerificationJournal(store), setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[missing]" time="0.681"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'missing'
+
+    @pytest.mark.parametrize(
+        "fault", [None, "auth", "owner", "expiry", "tamper", "missing", "disabled"]
+    )
+    def test_verification_journal_private_summary_api(store, fault):
+        from fastapi.testclient import TestClient
+        from pydantic import SecretStr
+    
+        from services.api.app import LocalAuth, create_app
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, signed, _, _ = setup
+&gt;       accepted = accept(VerificationJournal(store), setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[disabled]" time="0.833"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'disabled'
+
+    @pytest.mark.parametrize(
+        "fault", [None, "auth", "owner", "expiry", "tamper", "missing", "disabled"]
+    )
+    def test_verification_journal_private_summary_api(store, fault):
+        from fastapi.testclient import TestClient
+        from pydantic import SecretStr
+    
+        from services.api.app import LocalAuth, create_app
+        from services.persistence.verification import VerificationJournal
+    
+        setup = prepared(store)
+        _, owner, run, signed, _, _ = setup
+&gt;       accepted = accept(VerificationJournal(store), setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[conflict]" time="0.443"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'conflict'
+
+    @pytest.mark.parametrize(
+        "fault",
+        ["conflict", "expired_record", "tampered_record", "read_owner", "permission"],
+    )
+    def test_verification_journal_record_protection(store, fault):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        _, owner, run, signed, _, context = setup
+        journal = VerificationJournal(store)
+&gt;       accepted = accept(journal, setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:444: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[expired_record]" time="0.494"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'expired_record'
+
+    @pytest.mark.parametrize(
+        "fault",
+        ["conflict", "expired_record", "tampered_record", "read_owner", "permission"],
+    )
+    def test_verification_journal_record_protection(store, fault):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        _, owner, run, signed, _, context = setup
+        journal = VerificationJournal(store)
+&gt;       accepted = accept(journal, setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:444: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[tampered_record]" time="0.612"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'tampered_record'
+
+    @pytest.mark.parametrize(
+        "fault",
+        ["conflict", "expired_record", "tampered_record", "read_owner", "permission"],
+    )
+    def test_verification_journal_record_protection(store, fault):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        _, owner, run, signed, _, context = setup
+        journal = VerificationJournal(store)
+&gt;       accepted = accept(journal, setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:444: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[read_owner]" time="0.620"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'read_owner'
+
+    @pytest.mark.parametrize(
+        "fault",
+        ["conflict", "expired_record", "tampered_record", "read_owner", "permission"],
+    )
+    def test_verification_journal_record_protection(store, fault):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        _, owner, run, signed, _, context = setup
+        journal = VerificationJournal(store)
+&gt;       accepted = accept(journal, setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:444: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[permission]" time="0.496"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+fault = 'permission'
+
+    @pytest.mark.parametrize(
+        "fault",
+        ["conflict", "expired_record", "tampered_record", "read_owner", "permission"],
+    )
+    def test_verification_journal_record_protection(store, fault):
+        from services.persistence.verification import VerificationJournal
+    
+        setup = list(prepared(store))
+        _, owner, run, signed, _, context = setup
+        journal = VerificationJournal(store)
+&gt;       accepted = accept(journal, setup)
+                   ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_verification_journal.py:444: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\test_verification_journal.py:225: in accept
+    return journal.accept(
+services\persistence\verification.py:95: in accept
+    with self._store._connection() as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x0000020CEE4E2300&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:419: StoreError</failure></testcase></testsuite></testsuites>

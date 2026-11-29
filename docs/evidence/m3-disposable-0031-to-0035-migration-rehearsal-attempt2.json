@@ -1,0 +1,30 @@
+{
+  "source_revision": "0031",
+  "backup_sha256": "d7e326454eba0d4c5df577af4d07d0f6344ad71c690c84b350656d880ad9a434",
+  "backup_sha256_matches": true,
+  "target_database": "rf_rehearse_m3_7363a511cf3c456b921c5313d5c69218",
+  "target_database_prefix_valid": true,
+  "source_snapshot": {
+    "revision": "0031",
+    "counts": {
+      "image_import_attempts": 1,
+      "image_import_events": 3,
+      "baseline_action_events": 0
+    },
+    "image_event_hashes_valid": true
+  },
+  "restored_revision": "0031",
+  "restore_exit_code": 0,
+  "migration_command": "uv run --no-env-file alembic upgrade 0035",
+  "migration_exit_code": 0,
+  "migration_steps": [],
+  "upgraded_revision": "0035",
+  "post_migration_counts": {
+    "image_import_attempts": 1,
+    "image_import_events": 3,
+    "baseline_action_events": 0
+  },
+  "image_event_hashes_valid": true,
+  "result": "PASS",
+  "disposable_database_cleaned": true
+}

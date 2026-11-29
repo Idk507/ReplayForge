@@ -1,0 +1,8 @@
+<testsuites id="" name="" tests="2" failures="0" skipped="0" errors="0" time="7.703575">
+<testsuite name="evaluation.spec.ts" timestamp="2026-10-28T16:04:28.698Z" hostname="" tests="2" failures="0" skipped="0" time="2.085" errors="0">
+<testcase name="evaluation page shows exact available and unavailable denominators as untrusted" classname="evaluation.spec.ts" time="1.234">
+</testcase>
+<testcase name="evaluation panel preserves trace, error category, origin and available measurements" classname="evaluation.spec.ts" time="0.851">
+</testcase>
+</testsuite>
+</testsuites>

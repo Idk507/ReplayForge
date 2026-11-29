@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "observed_at_utc": "2026-10-27T05:37:45.302256+00:00",
+  "status": "LOCAL_DOCUMENT_VALIDATED",
+  "path": "docs/m3-m4-terra-completion-plan.md",
+  "sha256": "d0ed60f64ad53cd5464fd971d0b8dcfa5729bf2d7e907d6cde0492e6c2d33bbe",
+  "words": 6197,
+  "numbered_sections": 20,
+  "local_links_checked": 27,
+  "missing_local_links": [],
+  "official_external_links": 24,
+  "mandatory_gates_listed": 7,
+  "implementation_completed_by_document": false,
+  "m3_complete": false,
+  "m4_complete": false
+}

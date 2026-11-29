@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="41" time="53.890" timestamp="2026-10-28T10:58:04.539287+05:30" hostname="dhanu"><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_unowned_run_before_reading_phase_rows" time="3.553" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_requires_durable_baseline_preparation_and_assessor" time="2.517" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_test_transport_trust" time="2.727" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_stale_worker_fence" time="3.024" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_revoked_repository_consent" time="2.462"><failure message="AttributeError: 'dict' object has no attribute 'model_copy'">store = &lt;services.persistence.store.Store object at 0x000001B9359E69F0&gt;
+
+    def test_loader_rejects_revoked_repository_consent(store):
+        lease, owner, run, _, receipt_verifier = inputs(store, include_suite=True)
+        producer = _producer(store, receipt_verifier)
+        with store._connection() as conn:
+            row = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s AND owner_id=%s",
+                (run.repository_id, owner),
+            ).fetchone()
+            assert row is not None
+&gt;           grant = row["grant_json"].model_copy(update={"consent": False})
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'dict' object has no attribute 'model_copy'
+
+tests\integration\test_production_verification_loader.py:83: AttributeError</failure></testcase><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_replay_operation_mismatch" time="2.529"><failure message="services.persistence.store.StoreError: DB_FAILURE_42501">store = &lt;services.persistence.store.Store object at 0x000001B9359E69F0&gt;
+
+    def test_loader_rejects_replay_operation_mismatch(store):
+        lease, owner, run, _, receipt_verifier = inputs(store, include_suite=True)
+        producer = _producer(store, receipt_verifier)
+&gt;       with store._connection() as conn:
+             ^^^^^^^^^^^^^^^^^^^
+
+tests\integration\test_production_verification_loader.py:95: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;services.persistence.store.Store object at 0x000001B9359E69F0&gt;
+
+    @contextmanager
+    def _connection(self) -&gt; Iterator[psycopg.Connection[dict[str, object]]]:
+        try:
+            with psycopg.connect(
+                self.dsn,
+                row_factory=dict_row,
+                connect_timeout=5,
+                options="-c statement_timeout=5000 -c lock_timeout=3000",
+            ) as conn:
+                yield conn
+        except psycopg.Error as error:
+&gt;           raise StoreError(f"DB_FAILURE_{error.sqlstate or 'UNAVAILABLE'}") from None
+E           services.persistence.store.StoreError: DB_FAILURE_42501
+
+services\persistence\store.py:434: StoreError</failure></testcase><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[VERIFIED]" time="1.727" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[NOT_VERIFIED]" time="1.130" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_atomic_restart_and_duplicate[INCONCLUSIVE]" time="1.142" /><testcase classname="tests.integration.test_verification_journal" name="test_consent_revocation_is_serialized_with_final_gate_acceptance" time="0.671" /><testcase classname="tests.integration.test_verification_journal" name="test_revocation_committed_first_blocks_final_gate_acceptance" time="1.103" /><testcase classname="tests.integration.test_verification_journal" name="test_external_signer_is_wired_to_durable_acceptance" time="0.735" /><testcase classname="tests.integration.test_verification_journal" name="test_persisted_recomputed_digest_cannot_hide_invalid_gate_signature" time="1.434" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[owner-NOT_FOUND]" time="0.870" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[lease-LEASE_LOST]" time="1.188" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[version-STALE_VERSION]" time="0.902" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[cancel-EVIDENCE_STAGE_DENIED]" time="1.170" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[stage-EVIDENCE_STAGE_DENIED]" time="0.969" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[consent-EVIDENCE_SCOPE_DENIED]" time="0.914" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[patch-GATE_CONTEXT_DENIED]" time="1.295" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[image-GATE_CONTEXT_DENIED]" time="1.394" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[signature-GATE_SIGNATURE_OR_SCHEMA_INVALID]" time="1.196" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[unknown_key-GATE_KEY_UNKNOWN]" time="1.086" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[expiry-NOT_FOUND]" time="1.089" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[tamper-EVIDENCE_INTEGRITY]" time="1.079" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[expired_signature-GATE_FRESHNESS_DENIED]" time="1.196" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_denies_without_partial_writes[test_transport-GATE_TEST_EVIDENCE_DENIED]" time="0.908" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_commit_failure_rolls_back[audit]" time="0.905" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_commit_failure_rolls_back[lease_expiry]" time="1.022" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[None]" time="0.643" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[auth]" time="0.858" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[owner]" time="0.693" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[expiry]" time="1.046" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[tamper]" time="0.862" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[missing]" time="0.892" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_private_summary_api[disabled]" time="0.650" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[conflict]" time="0.866" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[expired_record]" time="0.797" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[tampered_record]" time="0.845" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[read_owner]" time="0.635" /><testcase classname="tests.integration.test_verification_journal" name="test_verification_journal_record_protection[permission]" time="1.108" /></testsuite></testsuites>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6" time="16.887" timestamp="2026-10-28T11:37:36.658317+05:30" hostname="dhanu"><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_unowned_run_before_reading_phase_rows" time="3.804" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_requires_durable_baseline_preparation_and_assessor" time="2.833" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_loader_rejects_test_transport_trust" time="2.310" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_stale_worker_fence" time="2.416" /><testcase classname="tests.integration.test_production_verification_loader" name="test_loader_rejects_revoked_repository_consent" time="2.453" /><testcase classname="tests.integration.test_production_verification_loader" name="test_production_verification_finalizes_complete_four_phase_run" time="1.234"><failure message="packages.contracts.sandbox.RunnerError: S_SOURCE_ARCHIVE_MISMATCH">store = &lt;services.persistence.store.Store object at 0x000001B922D9E180&gt;
+
+    def test_production_verification_finalizes_complete_four_phase_run(store):
+        """Positive acceptance; fixture records are synthetic and test-only."""
+        # Start at the existing source collection factory and persist through the
+        # production source, reproduction and baseline journals. No fixture code is
+        # executed; the signed JUnit is controlled synthetic data.
+        import hashlib
+        from datetime import UTC, datetime
+    
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from psycopg.types.json import Jsonb
+    
+        from packages.contracts.context import ContextBundle
+        from packages.contracts.execution import TestCommandRequest
+        from packages.contracts.repair import ReproductionProposal
+        from packages.contracts.run import Stage
+        from packages.contracts.source import SourceFile, SourceManifest
+        from services.orchestrator.baseline_delivery import receive_baseline
+        from services.orchestrator.baseline_dispatch import dispatch_baseline
+        from services.persistence.baseline import BaselineAction, BaselineJournal
+        from services.persistence.baseline_producer import BaselineProducerJournal
+        from services.persistence.materialization import MaterializationJournal
+        from services.persistence.operations import OperationJournal
+        from services.persistence.reproduction import ReproductionJournal
+        from services.runner.baseline import FailureExpectation
+        from services.runner.commands import plan_pytest
+        from services.runner.materialization import MaterializationResult, prepare_upload
+        from services.runner.prepared import PreparedImageBinding
+        from services.runner.producer import ProducedReceipt
+        from services.runner.receipts import (
+            ExecutionReceipt,
+            ReceiptVerifier,
+            SignedReceipt,
+            canonical,
+            plan_ref,
+        )
+        from services.runner.workspace import WorkspaceMeasurement
+        from tests.contract.test_sandbox_smoke import config
+        from tests.integration.test_postgres import collection_fixture
+        from tests.unit.test_baseline_inspection import XML
+        from tests.unit.test_runner_admission import fixture as capability_fixture
+    
+        owner, state, lease, _ = collection_fixture(store)
+        grant_row = psycopg.connect(
+            os.environ["REPLAYFORGE_MIGRATION_DATABASE_URL"], row_factory=dict_row
+        )
+        with grant_row as conn:
+            row = conn.execute(
+                "SELECT grant_json FROM repository_grants WHERE id=%s",
+                (state.repository_id,),
+            ).fetchone()
+            assert row is not None
+            grant_data = {**row["grant_json"], "approved_paths": ["src/", "tests/"]}
+            conn.execute(
+                "UPDATE repository_grants SET grant_json=%s WHERE id=%s",
+                (Jsonb(grant_data), state.repository_id),
+            )
+        from packages.contracts.repository import RepositoryGrant
+    
+        grant = RepositoryGrant.model_validate(grant_data)
+        src, test = (
+            b"def payment():\n    return True\n",
+            b"def test_payment():\n    assert True\n",
+        )
+        manifest = SourceManifest(
+            repository_id=state.repository_id,
+            source_commit=state.source_commit,
+            root_tree="b" * 40,
+            evidence_origin="REMOTE_SERVICE",
+            observed_at=datetime.now(UTC),
+            trace_id=uuid4(),
+            files=(
+                SourceFile(
+                    path="src/payments.py",
+                    blob_id="c" * 40,
+                    sha256=hashlib.sha256(src).hexdigest(),
+                    size_bytes=len(src),
+                ),
+                SourceFile(
+                    path="tests/test_payments.py",
+                    blob_id="d" * 40,
+                    sha256=hashlib.sha256(test).hexdigest(),
+                    size_bytes=len(test),
+                ),
+            ),
+        )
+        bundle = ContextBundle(
+            source_commit=state.source_commit,
+            commit_identity="GITHUB_HTTPS_METADATA",
+            evidence_origin="REMOTE_SERVICE",
+            sanitized_errors="synthetic checkout incident",
+        )
+        store.advance(lease, Stage.VALIDATING, expected_version=0)
+        store.advance(lease, Stage.QUEUED, expected_version=1)
+        store.advance(lease, Stage.COLLECTING, expected_version=2)
+        run = store.store_context(
+            lease, bundle, expected_version=3, source_manifest=manifest, queue_triage=True
+        )
+        lease = store.claim(uuid4(), triage_only=True, run_id=run.run_id)
+        assert lease is not None
+        reproduction = ReproductionProposal(
+            target_path="tests/test_duplicate_repro.py",
+            behavior="Duplicate payment is rejected",
+            failure_signature="RF_DUPLICATE_TRANSACTION",
+            test_source="def test_duplicate():\n    assert 'RF_DUPLICATE_TRANSACTION'\n",
+        )
+        run = ReproductionJournal(store).retain(
+            lease,
+            owner,
+            reproduction,
+            expected_version=4,
+            finish_job=True,
+            queue_baseline=True,
+        )
+        lease = store.claim(uuid4(), stages=(Stage.REPRODUCING,), run_id=run.run_id)
+        assert lease is not None
+        run = store.get(run.run_id, owner)
+        repro_artifact = ReproductionJournal(store).get(run.run_id, owner)
+&gt;       upload = prepare_upload(
+            config().image_uuid,
+            manifest,
+            {"src/payments.py": src, "tests/test_payments.py": test},
+            repro_artifact,
+        )
+
+tests\integration\test_production_verification_loader.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\runner\materialization.py:127: in prepare_upload
+    original = build_source_archive(manifest, files)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+manifest = SourceManifest(schema_version='1.0', repository_id=UUID('79b1a96e-8277-48f7-809e-ea5efbc31c79'), source_commit='aaaaaa...ddddddddddddddddddddddddd', sha256='dbd4d8efb7b5443fa3283cbf99e9acfaa0ca1b43b4e5049eaf49de2b3d5e148b', size_bytes=36)))
+files = {'src/payments.py': b'def payment():\n    return True\n', 'tests/test_payments.py': b'def test_payment():\n    assert True\n'}
+
+    def build_source_archive(manifest: SourceManifest, files: Mapping[str, bytes]) -&gt; bytes:
+        """Package the exact manifest subset, preserving original unsanitized bytes.
+    
+        Verify both provider Git blob IDs and SHA256 before packing. Deterministic
+        directories and non-executable file modes produce a measurable upload body.
+        This is a partial source subset unless the caller established completeness;
+        it never proves the full commit tree, image digest or runner capabilities.
+        """
+        manifest = SourceManifest.model_validate(manifest.model_dump())
+        if not manifest.files:
+            raise RunnerError("S_SOURCE_ARCHIVE_EMPTY")
+        if set(files) != {entry.path for entry in manifest.files}:
+            raise RunnerError("S_SOURCE_ARCHIVE_MISMATCH")
+        original: dict[str, bytes] = {}
+        total = 0
+        for entry in manifest.files:
+            body = files[entry.path]
+            if not isinstance(body, bytes):
+                raise RunnerError("S_SOURCE_ARCHIVE_MISMATCH")
+            total += len(body)
+            if total &gt; 65536:
+                raise RunnerError("S_SOURCE_ARCHIVE_LIMIT")
+            blob = hashlib.sha1(
+                f"blob {len(body)}\0".encode() + body, usedforsecurity=False
+            ).hexdigest()
+            if (
+                len(body) != entry.size_bytes
+                or hashlib.sha256(body).hexdigest() != entry.sha256
+                or blob != entry.blob_id
+            ):
+&gt;               raise RunnerError("S_SOURCE_ARCHIVE_MISMATCH")
+E               packages.contracts.sandbox.RunnerError: S_SOURCE_ARCHIVE_MISMATCH
+
+services\runner\source_archive.py:47: RunnerError</failure></testcase></testsuite></testsuites>
